@@ -154,7 +154,7 @@ export function ClientDetailsView({
       setClient(await updateClient(id, toUpdateBody(form)));
       setForm(null);
     } catch (error) {
-      if (error instanceof DuplicateClientError) setSaveError(DUPLICATE_ERROR);
+      if (error instanceof DuplicateClientError) setSaveError(error.message || DUPLICATE_ERROR);
       else if (!handleCommonError(error)) setSaveError(GENERIC_ERROR);
     } finally {
       setSaving(false);

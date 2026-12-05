@@ -23,6 +23,14 @@ function duplicateClient(): ConflictException {
   });
 }
 
+// Names the other client, so the user knows which one to delete (ADR-49)
+function sameCompanyClient(companyName: string | null): ConflictException {
+  return new ConflictException({
+    error: 'DUPLICATE_CLIENT',
+    message: `Another client with this company name already exists: ${companyName ?? 'unnamed client'}. Delete one of them first.`,
+  });
+}
+
 // Free-text fields and their database columns, for the English-only check (ADR-36)
 const TEXT_FIELDS = [
   ['companyName', 'company_name'],
@@ -99,7 +107,12 @@ export class ClientsService {
     const fields: ClientFields = { ...before, ...changes };
     const write = toClientWrite(fields, this.status.compute(fields));
 
-    // Only an edit of the name or email can create a duplicate (PRD 4.6, ARCHITECTURE ADR-26)
+    // Checked on every save, not only when the name changes: saving a probable duplicate from an
+    // upload would otherwise turn it into a second Success client of the same company (ADR-49)
+    const sameCompany = await this.duplicates.findSameCompany(fields, id);
+    if (sameCompany) throw sameCompanyClient(sameCompany.companyName);
+
+    // Otherwise only an edit of the name or email can create a duplicate (PRD 4.6, ADR-26)
     const identityChanged =
       write.companyNameNormalized !== current.company_name_normalized ||
       write.emailNormalized !== current.email_normalized;

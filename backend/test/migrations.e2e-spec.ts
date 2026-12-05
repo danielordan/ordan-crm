@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
-import { runMigrations } from '../src/migrations/runner';
+import { normalizeCompanyName } from '../src/common/text/normalize';
+import { loadMigrations, runMigrations } from '../src/migrations/runner';
 import { createTestDatabase, dropTestDatabase, TEST_SCHEMA } from './db';
 
 describe('Database migrations (e2e)', () => {
@@ -67,6 +68,43 @@ describe('Database migrations (e2e)', () => {
     expect(columns).toContain('shipper_name');
     expect(columns).not.toContain('incoterms');
     expect(columns).not.toContain('shipment_type');
+  });
+
+  it('recomputes company names in SQL exactly like the application (ADR-48)', async () => {
+    const names = [
+      'OPC HADERA LTD',
+      'OPC Hadera',
+      'Acme Trading Co., Ltd.',
+      'Ownway Display Equipment (Guangzhou) Co., Ltd',
+      'אופק סחר בע"מ',
+      "O'Reilly & Sons Ltd",
+      'Co-op Foods',
+      'Limited Edition Toys',
+      'Ltd',
+      '  Blue   Ocean\tIMPORTS  ',
+      'ＡＢＣ Trading',
+      'Acme, LLC',
+      'a/b\\c [x] {y} 50% Off_Store',
+      '...',
+    ];
+    const ids = names.map((_, i) => `30000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`);
+    for (const [i, name] of names.entries()) {
+      await pool!.query(
+        `INSERT INTO clients (id, company_name, company_name_normalized, processing_status)
+         VALUES ($1, $2, 'old', 'Failed')`,
+        [ids[i], name],
+      );
+    }
+    const migration = loadMigrations().find((m) => m.id === '006_company_name_normalized_v2');
+    await pool!.query(migration!.sql);
+
+    const { rows } = await pool!.query<{ id: string; company_name_normalized: string | null }>(
+      'SELECT id, company_name_normalized FROM clients WHERE id = ANY($1::uuid[])',
+      [ids],
+    );
+    const byId = new Map(rows.map((row) => [row.id, row.company_name_normalized]));
+    expect(names.map((_, i) => byId.get(ids[i]))).toEqual(names.map(normalizeCompanyName));
+    await pool!.query('DELETE FROM clients WHERE id = ANY($1::uuid[])', [ids]);
   });
 
   it('changes nothing when run again', async () => {

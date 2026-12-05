@@ -21,6 +21,9 @@ const DUPLICATE: UploadOutcome = {
   message: 'Client already exists. No changes were made.',
 };
 const PARTIAL_MESSAGE = 'Information was extracted, but some required fields are missing.';
+// The backend adds this note when the same company exists with another email (ADR-48)
+const POSSIBLE_DUPLICATE_NOTE = 'Possible duplicate of:';
+const POSSIBLE_DUPLICATE_MESSAGE = 'This client may already exist. It was saved for your review.';
 const EXTRACTION_FAILED: UploadOutcome = {
   variant: 'error',
   message: 'Could not extract information from the file. Please try again.',
@@ -65,7 +68,9 @@ function outcomeFromResult(body: unknown): UploadOutcome {
   if (result === 'created' && processingStatus === 'Failed') {
     return {
       variant: 'warning',
-      message: PARTIAL_MESSAGE,
+      message: errorDetails?.includes(POSSIBLE_DUPLICATE_NOTE)
+        ? POSSIBLE_DUPLICATE_MESSAGE
+        : PARTIAL_MESSAGE,
       details: errorDetails ?? undefined,
       clientId,
     };

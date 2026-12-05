@@ -331,19 +331,23 @@ otherwise            → processingStatus = Failed,  errorDetails = list of miss
 
 | ברשומה החדשה | השוואה |
 |---|---|
-| companyName + email | `company_name_normalized` זהה **וגם** `email_normalized` זהה |
+| companyName + email | `company_name_normalized` זהה **וגם** `email_normalized` זהה. אם אין כזה, אבל יש לקוח עם אותו `company_name_normalized` ו-`email_normalized` אחר (`IS DISTINCT FROM`, כולל `null`): **כפילות אפשרית** (למטה) |
 | companyName בלבד | `company_name_normalized` זהה |
 | email בלבד | `email_normalized` זהה |
 | אף אחד | אין בדיקה |
 
 **בהעלאה:** כשנמצאה כפילות, לא יוצרים רשומה ולא מעדכנים את הקיימת (כולל `dateAdded` ופרטי המשלוח).
 
-**בעריכה:** אותם כללים, מול כל הרשומות **מלבד** הרשומה הנערכת. כשנמצאה כפילות, מחזירים `409 Conflict` ולא שומרים.
+**כפילות אפשרית (בהעלאה בלבד, ADR-48):** הלקוח נוצר עם `Failed`, ו-`errorDetails` מקבל בסוף `Possible duplicate of: <company_name>.` (`withPossibleDuplicate` ב-`ProcessingService`). ב-`activity_logs` נרשם `possibleDuplicateOf` (מזהה בלבד). PATCH מחשב את הסטטוס מחדש לפי שדות החובה בלבד, ולכן שמירה בעריכה מנקה את ההערה, אבל היא אפשרית רק אחרי שהלקוח האחר נמחק (ADR-49).
+
+**בעריכה:** אותם כללים, מול כל הרשומות **מלבד** הרשומה הנערכת, בלי כפילות אפשרית. בנוסף, **בכל שמירה** (גם כשהשם והמייל לא השתנו), לקוח אחר עם אותו `company_name_normalized`, בלי קשר למייל, הוא כפילות (`findSameCompany`, ADR-49); ההודעה מציינת את שמו. כשנמצאה כפילות, מחזירים `409 Conflict` עם `DUPLICATE_CLIENT` ולא שומרים.
 
 ### 9.4 Normalization
 
 ```text
-company_name_normalized: trim, collapse whitespace, lowercase, Unicode NFKC
+company_name_normalized: Unicode NFKC, lowercase, remove quotes, punctuation → space,
+                         collapse whitespace, trim, remove legal-form suffixes at the end
+                         (ltd, limited, co, company, inc, llc, corp, plc, gmbh, בעמ, ...; ADR-48)
 email_normalized:        trim, lowercase
 phone_digits:            digits only (for search)
 ```
@@ -439,7 +443,7 @@ clients (processing_status, date_added DESC, id DESC)
 ### 11.7 Database Migrations
 - קובצי SQL ממוספרים בתיקייה `backend/src/migrations` (למשל `001_initial.sql`), שמנוהלים בגרסאות ב-Git.
 - רצים בפקודה אחת על ה-Database שמוגדר ב-`DATABASE_URL`. כל migration רץ בתוך transaction ונרשם ב-`schema_migrations`, כך שהרצה חוזרת היא idempotent.
-- ה-Migrations יוצרים את הטבלאות (`clients`, `users`), את ה-Indexes ואת הפעלת ה-RLS. `002_password_users.sql` מוסיף את עמודות שם המשתמש והסיסמה. `003_activity_logs.sql` יוצר את `activity_logs` (11.8). `004_shipper_name.sql` מוסיף את `shipper_name`, ו-`005_drop_incoterms_shipment_type.sql` מוחק את כל הלקוחות ואת עמודות `incoterms` ו-`shipment_type` (ADR-46).
+- ה-Migrations יוצרים את הטבלאות (`clients`, `users`), את ה-Indexes ואת הפעלת ה-RLS. `002_password_users.sql` מוסיף את עמודות שם המשתמש והסיסמה. `003_activity_logs.sql` יוצר את `activity_logs` (11.8). `004_shipper_name.sql` מוסיף את `shipper_name`, ו-`005_drop_incoterms_shipment_type.sql` מוחק את כל הלקוחות ואת עמודות `incoterms` ו-`shipment_type` (ADR-46). `006_company_name_normalized_v2.sql` מחשב מחדש את `company_name_normalized` לפי כלל 9.4 החדש (ADR-48).
 - לא משתמשים ב-Supabase CLI (הוא דורש Docker לחלק מהפעולות).
 - **סביבת Production:** Migrations רצות עליה רק באישור מפורש של המשתמש, לפי הנוהל בסעיף 21.
 
@@ -1158,3 +1162,13 @@ ShipmentDataExtractor      extract(text): ExtractedShipmentData → OpenAIShipme
 **הקשר:** בחלק מקובצי ה-HBL כתוב נמל הטעינה (למשל `LEIXOES` או `Antwerpen`), אבל לא המדינה. Origin Country הוא שדה חובה, ולכן לקוחות כאלה נשמרו כ-`Failed`. המשתמש ביקש (5.12.2026, Milestone 13) שה-AI ישלים את המדינה לפי הנמל.
 **החלטה:** ההוראות ל-AI שונו, בלי קריאה נוספת: אם המדינה כתובה במסמך היא מועתקת ממנו; אחרת, אם `originPort` ידוע, ה-AI מחזיר את מדינת הנמל באנגלית, רק כשהוא בטוח איזה נמל זה, ואחרת `null`. עדיין אסור לקחת את המדינה מכתובת של אחד הצדדים. אין סימון במסך או עמודה במסד הנתונים שמבדילים מדינה שהושלמה ממדינה שנכתבה. גרסת ה-Prompt עלתה ל-`v6`. זה חריג יחיד לכלל "לא משלימים מידע" (PRD 4.4), ומחליף את הכלל "מדינת מוצא רק כשהיא כתובה" מ-ADR-30.
 **השלכות:** בבדיקה על 4 הקבצים ב-`samples/` שני קבצים קיבלו מדינה (Portugal, Belgium), ונשאר בהם חסר רק Email. ה-AI עלול לטעות בנמל עם שם כפול או לא מוכר; במקרה כזה אפשר לתקן בעריכה, ואין דרך לדעת מהמסך שהערך הושלם. גם מדינה שכתובה במסמך נשמרת לפעמים בכתיב שונה מהמקור (למשל `Portugal` במקום `PORTUGAL`). אין שינוי במסד הנתונים.
+
+### ADR-48: השוואת שמות חברה בלי סיומות, וכפילות אפשרית
+**הקשר:** ב-Production נשמרו `OPC Hadera` (עם מייל) ו-`OPC HADERA LTD` (בלי מייל), שהם אותה חברה. ללקוח השני לא היה מייל, ולכן הושווה רק השם, והשמות אחרי הנרמול (`opc hadera` / `opc hadera ltd`) נבדלו ב-`LTD`. המשתמש קבע (5.12.2026, Milestone 14) שאסור שאותה חברה תיכנס פעמיים בלי בדיקה שלו.
+**החלטה:** `normalizeCompanyName` מסיר גרשיים, הופך סימני פיסוק לרווח, ומוחק מסוף השם סיומות של סוג החברה מרשימה סגורה (`COMPANY_SUFFIXES`), אבל אף פעם לא את המילה הראשונה. Migration `006_company_name_normalized_v2.sql` מחשב מחדש את העמודה לכל הלקוחות, ב-SQL שמממש את אותם שלבים; Test משווה בין שני המימושים. בהעלאה, כשאין כפילות לפי 9.3 אבל יש לקוח עם אותו שם ומייל אחר (או בלי מייל), הלקוח נשמר עם `Failed` ו-`Possible duplicate of: <name>.`, ומסך ההעלאה מציג `This client may already exist. It was saved for your review.` השוואה בעזרת AI נשקלה ונדחתה (עלות, מורכבות וחסימה בטעות).
+**השלכות:** שתי חברות שונות שנבדלות רק בסיומת (`Acme Ltd` / `Acme Inc`) ייחשבו אותה חברה. שמות שונים באמת לאותה חברה (קיצור, שגיאת כתיב) עדיין לא יזוהו, וסיומת שלא ברשימה לא מוסרת. אם אחרי החישוב מחדש שני לקוחות מקבלים אותו שם ואותו מייל, ה-Unique index (11.5) מכשיל את Migration 006 והוא מתבטל, ולכן יש למחוק כפילויות קיימות לפני ההרצה. אין שינוי במבנה הטבלה.
+
+### ADR-49: בעריכה, שם חברה אחד ללקוח אחד
+**הקשר:** בבדיקת Milestone 14, העלאה של `OPC Hadera` (עם מייל) נשמרה ככפילות אפשרית של `OPC HADERA LTD` (בלי מייל). אחר כך הוסיף המשתמש מייל אחר ללקוח הישן, והשמירה עברה, כי בעריכה נחסמו רק שם + מייל זהים. שמירה גם של הלקוח החדש הייתה הופכת את שניהם ל-`Success`, ואותה חברה הייתה מקבלת מייל פעמיים מהאוטומציה של Milestone 15. המשתמש קבע (5.12.2026) לחסום.
+**החלטה:** ב-PATCH, לפני בדיקות 9.3, בודקים בכל שמירה אם יש לקוח אחר עם אותו `company_name_normalized`, בלי קשר למייל. אם יש, מחזירים `409` עם הודעה שמציינת את שמו: `Another client with this company name already exists: <name>. Delete one of them first.` המסך מציג את ההודעה מה-Backend. ההעלאה לא משתנה (כפילות אפשרית נשמרת כ-`Failed`, ADR-48).
+**השלכות:** הדרך היחידה ליישב כפילות אפשרית היא למחוק את אחד הלקוחות ואז לערוך את השני. זוגות קיימים עם אותו שם (גם ב-Production) נחסמים לעריכה עד שאחד נמחק. אין Unique index על השם, כי ההעלאה שומרת בכוונה שני לקוחות עם אותו שם לבדיקה; לכן שתי שמירות בו-זמניות יכולות לעבור את הבדיקה, וזה מקובל במערכת עם משתמשים מעטים. אין שינוי במבנה הטבלה.

@@ -196,7 +196,7 @@ describe('/api/v1/clients/:id (e2e)', () => {
         [client.id],
       );
       expect(rows[0]).toEqual({
-        company_name_normalized: 'acme ltd',
+        company_name_normalized: 'acme',
         email_normalized: 'sales@acme.com',
         phone_digits: '97235559999',
       });
@@ -263,12 +263,30 @@ describe('/api/v1/clients/:id (e2e)', () => {
       await expectBlocked(client.id, { email: 'a@acme.com' });
     });
 
-    it('allows the same company name with a different email', async () => {
+    it('blocks the same company name with a different email, naming the other client', async () => {
       const [client] = await seed(
         testClient({ companyName: 'Editable', email: 'mine@x.com' }),
-        testClient({ companyName: 'Acme Ltd', email: 'a@acme.com' }),
+        testClient({ companyName: 'OPC Hadera', email: 'a@opc.com' }),
       );
-      await patch(client.id, { companyName: 'Acme Ltd' }).expect(200);
+      await expectBlocked(client.id, { companyName: 'OPC HADERA LTD' });
+      const res = await patch(client.id, { companyName: 'OPC HADERA LTD' }).expect(409);
+      expect(res.body.message).toBe(
+        'Another client with this company name already exists: OPC Hadera. Delete one of them first.',
+      );
+    });
+
+    it('blocks adding an email when a probable duplicate of the same company exists', async () => {
+      // The reported case: an upload saved "OPC Hadera" as a probable duplicate of a client
+      // without email; adding an email to the first must not make both clients valid
+      const [original, probable] = await seed(
+        testClient({ companyName: 'OPC HADERA LTD', email: null }),
+        testClient({ companyName: 'OPC Hadera', email: 'a@opc.com' }),
+      );
+      await expectBlocked(original.id, { email: 'b@opc.com' });
+      await expectBlocked(probable.id, { phone: '03-555-1234' });
+
+      await remove(probable.id).expect(204);
+      await patch(original.id, { email: 'b@opc.com' }).expect(200);
     });
 
     it('does not treat a client as a duplicate of itself', async () => {
@@ -281,11 +299,10 @@ describe('/api/v1/clients/:id (e2e)', () => {
       await patch(client.id, { companyName: null, email: null }).expect(200);
     });
 
-    it('allows edits of other fields on a client that already resembles another', async () => {
-      // Valid by the creation rules: the second client's name + email pair is unique
+    it('allows edits of other fields when the same email belongs to another company', async () => {
       const [client] = await seed(
-        testClient({ companyName: 'Acme Ltd', email: null }),
-        testClient({ companyName: 'Acme Ltd', email: 'a@acme.com' }),
+        testClient({ companyName: 'Acme Ltd', email: 'shared@x.com' }),
+        testClient({ companyName: 'Other Co', email: 'shared@x.com' }),
       );
       await patch(client.id, { phone: '03-555-1234' }).expect(200);
     });

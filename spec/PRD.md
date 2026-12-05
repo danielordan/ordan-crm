@@ -85,6 +85,7 @@
 2. המערכת מזהה, לפי כללי הכפילות, שהלקוח כבר קיים.
 3. לא נוצרת רשומה חדשה, והרשומה הקיימת לא משתנה. Date Added ופרטי המשלוח של ה-HBL הראשון נשמרים כמו שהם.
 4. מוצגת ההודעה `Client already exists. No changes were made.`
+5. **כפילות אפשרית:** אם קיים לקוח עם אותו Company Name אבל עם Email אחר (או בלי Email), הלקוח החדש **נשמר עם `Failed`** לבדיקת המשתמש, ומוצגת ההודעה `This client may already exist. It was saved for your review.` (סעיף 4.7).
 
 #### תרחיש טיפול ידני
 1. המערכת מעבדת את ה-PDF.
@@ -183,6 +184,7 @@
 |---|---|
 | לקוח חדש נשמר עם `Success` | `Client added successfully.` |
 | כפילות | `Client already exists. No changes were made.` |
+| כפילות אפשרית: אותו Company Name עם Email אחר (סעיף 4.7) | `This client may already exist. It was saved for your review.`, ה-Error Details (למשל `Possible duplicate of: OPC Hadera.`), וכפתור **Edit Client** |
 | נשמר עם `Failed` | `Information was extracted, but some required fields are missing.`, רשימת השדות החסרים, וכפתור **Edit Client** שפותח את הלקוח במצב עריכה |
 | החילוץ נכשל לגמרי ולא נוצרה רשומה | `Could not extract information from the file. Please try again.` וכפתור **Try Again** |
 | הקובץ אינו PDF | `Only PDF files are supported.` |
@@ -258,6 +260,7 @@
   - כל שדות החובה מלאים: הסטטוס הוא `Success`, ו-Error Details מתרוקן.
   - חסר שדה חובה: הסטטוס הוא `Failed`, ו-Error Details מפרט את השדות החסרים.
 - **עריכה שיוצרת כפילות** של לקוח אחר, לפי כללי סעיף 4.7, נחסמת. הנתונים לא נשמרים, ומוצגת ההודעה `A client with this company name and email already exists.`
+- **שמירה כשקיים לקוח אחר עם אותו Company Name** (גם עם Email אחר, או בלי Email) נחסמת תמיד, גם כשהשם לא שונה. מוצגת ההודעה `Another client with this company name already exists: <Company Name>. Delete one of them first.` כך אותה חברה לא נשמרת פעמיים כלקוח תקין, ולא תקבל מייל פעמיים.
 - לא נשמר Last Updated.
 
 #### מחיקה
@@ -269,12 +272,14 @@
 
 | מה קיים ברשומה החדשה | כלל |
 |---|---|
-| Company Name ו-Email | **Company Name זהה + Email זהה** = לקוח קיים, גם אם שאר השדות שונים. Company Name זהה עם Email שונה = לקוח חדש. |
+| Company Name ו-Email | **Company Name זהה + Email זהה** = לקוח קיים, גם אם שאר השדות שונים. Company Name זהה עם Email שונה, או כשללקוח הקיים אין Email = **כפילות אפשרית** (למטה). |
 | Company Name בלבד | **Company Name זהה** = לקוח קיים. |
 | Email בלבד | **Email זהה** = לקוח קיים. |
 | אף אחד מהם | אין בדיקת כפילות. נוצרת רשומה חדשה. |
 
-ההשוואה מתעלמת מהבדלי אותיות גדולות וקטנות ומרווחים מיותרים.
+ההשוואה מתעלמת מהבדלי אותיות גדולות וקטנות, מרווחים מיותרים ומסימני פיסוק. בשם החברה היא מתעלמת גם מסיומת של סוג החברה בסוף השם (למשל `LTD`, `Limited`, `Co.`, `Inc`, `LLC`, `Corp`, `בע"מ`). כך `OPC HADERA LTD` ו-`OPC Hadera` הם אותו שם. השם שמוצג ונשמר לא משתנה.
+
+**כפילות אפשרית (בהעלאה בלבד):** כשקיים לקוח עם אותו Company Name אבל Email אחר (או בלי Email), הלקוח החדש **נשמר עם `Failed`**, ו-Error Details מציין את הלקוח הקיים: `Possible duplicate of: <Company Name>.` (אחרי השדות החסרים, אם יש). המשתמש בודק ומחליט איזה מהשניים להשאיר, ומוחק את השני. כל עוד שניהם קיימים, אי אפשר לשמור עריכה של אף אחד מהם (סעיף 4.6). אחרי המחיקה, עריכה ושמירה של הלקוח שנשאר מחשבות את הסטטוס מחדש לפי שדות החובה בלבד, וההערה נעלמת.
 
 **התנהגות בעת כפילות בהעלאה:**
 - לא נוצרת רשומה חדשה, והרשומה הקיימת לא משתנה. גם פרטי המשלוח לא משתנים: נשמרים רק פרטי ה-HBL הראשון.
@@ -302,11 +307,14 @@
 | Consignee הוא "TO ORDER" או בנק | Company Name נחשב חסר. |
 | כמה מיילים או טלפונים | נשמר הראשון במסמך. |
 | לקוח כפול | אין רשומה חדשה ואין שינוי ברשומה הקיימת. מוצגת הודעת כפילות. |
+| שם שונה רק בסיומת חברה או בסימני פיסוק (`OPC HADERA LTD` / `OPC Hadera`) | נחשב אותו Company Name. |
+| אותו Company Name עם Email אחר | נשמר עם `Failed` ו-`Possible duplicate of: ...`, לבדיקת המשתמש. |
 | HBL נוסף לאותו לקוח עם משלוח אחר | מטופל ככפילות. נשמרים פרטי המשלוח הראשון. |
 | חסרים גם Company Name וגם Email | אין בדיקת כפילות. נוצרת רשומה חדשה עם `Failed`. |
 | עריכה שמשלימה את כל שדות החובה | הסטטוס הופך ל-`Success`. |
 | עריכה שמוחקת שדה חובה | הסטטוס הופך ל-`Failed`. |
 | עריכה שיוצרת כפילות | השמירה נחסמת, ומוצגת הודעה. |
+| שמירה של לקוח כשללקוח אחר יש אותו Company Name (גם עם Email אחר) | השמירה נחסמת, וההודעה מציינת את הלקוח האחר. |
 
 ---
 

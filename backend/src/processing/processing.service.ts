@@ -4,7 +4,7 @@ import { ActivityLogService, type ActivityEntry } from '../activity-log/activity
 import { NO_ACTOR, type Actor } from '../common/request-actor';
 import { toClientWrite } from '../clients/client.mapper';
 import { ClientStatusService } from '../clients/client-status.service';
-import type { ClientFields } from '../clients/client.types';
+import type { ClientFields, ClientStatus } from '../clients/client.types';
 import { ClientsRepository, isUniqueViolation } from '../clients/clients.repository';
 import { DuplicateDetectionService } from '../clients/duplicate-detection.service';
 import { ShipmentDataExtractor } from '../extraction/ai-extraction.service';
@@ -28,6 +28,20 @@ type Outcome =
 
 // Coordinates the workflow (ARCHITECTURE 6.3). Logs carry categories and IDs only, never the
 // document text or the extracted values (ARCHITECTURE 16.7).
+// A probable duplicate is saved as Failed so the user reviews it (ADR-48). Saving it again in
+// Client Details recomputes the status from the fields only, which clears the note.
+export function withPossibleDuplicate(
+  status: ClientStatus,
+  possible: { companyName: string | null } | null,
+): ClientStatus {
+  if (!possible) return status;
+  const note = `Possible duplicate of: ${possible.companyName ?? 'another client'}.`;
+  return {
+    processingStatus: 'Failed',
+    errorDetails: status.errorDetails ? `${status.errorDetails} ${note}` : note,
+  };
+}
+
 @Injectable()
 export class ProcessingService {
   constructor(
@@ -100,7 +114,8 @@ export class ProcessingService {
     const existingId = await this.duplicates.findDuplicate(fields);
     if (existingId) return this.duplicate(record, existingId);
 
-    const clientStatus = this.status.compute(fields);
+    const possible = await this.duplicates.findPossibleDuplicate(fields);
+    const clientStatus = withPossibleDuplicate(this.status.compute(fields), possible);
     let clientId: string;
     try {
       clientId = await this.clients.create(toClientWrite(fields, clientStatus));
@@ -118,7 +133,11 @@ export class ProcessingService {
       action: 'client_created',
       result: 'success',
       clientId,
-      details: { outcome, processingStatus: clientStatus.processingStatus },
+      details: {
+        outcome,
+        processingStatus: clientStatus.processingStatus,
+        ...(possible ? { possibleDuplicateOf: possible.id } : {}),
+      },
     });
     if (clientStatus.processingStatus === 'Success') {
       return { result: 'created', processingStatus: 'Success', clientId };

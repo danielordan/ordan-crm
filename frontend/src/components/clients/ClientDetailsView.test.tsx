@@ -249,6 +249,18 @@ describe('ClientDetailsView', () => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     });
 
+    it('shows the backend message that names the other client', async () => {
+      const message =
+        'Another client with this company name already exists: OPC Hadera. Delete one of them first.';
+      respond(failedClient, jsonResponse({ error: 'DUPLICATE_CLIENT', message }, 409));
+      await renderView();
+      await clickButton('Edit');
+      await clickButton('Save');
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    });
+
     it('stays in edit mode and shows a general error when saving fails', async () => {
       respond(failedClient, new Response(null, { status: 500 }));
       await renderView();

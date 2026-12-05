@@ -72,6 +72,21 @@ describe('uploadDocument', () => {
     });
   });
 
+  it('says the client may already exist when it was saved for review', async () => {
+    respond({
+      result: 'created',
+      processingStatus: 'Failed',
+      clientId: 'x',
+      errorDetails: 'Possible duplicate of: OPC Hadera.',
+    });
+    await expect(uploadDocument(pdf)).resolves.toEqual({
+      variant: 'warning',
+      message: 'This client may already exist. It was saved for your review.',
+      details: 'Possible duplicate of: OPC Hadera.',
+      clientId: 'x',
+    });
+  });
+
   it('offers Try Again when nothing could be extracted', async () => {
     respond({ result: 'extraction_failed' });
     await expect(uploadDocument(pdf)).resolves.toEqual({

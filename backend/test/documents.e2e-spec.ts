@@ -85,7 +85,7 @@ describe('POST /api/v1/documents/process (e2e)', () => {
       });
       expect(row).toMatchObject({
         company_name: 'Acme Trading Ltd',
-        company_name_normalized: 'acme trading ltd',
+        company_name_normalized: 'acme trading',
         address: '1 Port Rd, Haifa',
         phone: '+972 3 555 1234',
         phone_digits: '97235551234',
@@ -170,11 +170,55 @@ describe('POST /api/v1/documents/process (e2e)', () => {
       expect(await rows()).toEqual(before);
     });
 
-    it('treats the same company name with another email as a new client', async () => {
+    it('finds a duplicate when names differ only in legal suffix and punctuation', async () => {
+      await uploadExtracting({ companyName: 'OPC Hadera', email: 'kerenb@opc-energy.com' });
+      const res = await uploadExtracting({ companyName: 'OPC HADERA LTD', email: null });
+      expect(res.body).toEqual({ result: 'duplicate' });
+      expect(await rows()).toHaveLength(1);
+    });
+
+    it('saves the same company name with another email as Failed, for review', async () => {
       await uploadExtracting(first);
+      const [existing] = await rows();
+      const res = await uploadExtracting({ companyName: 'ACME LTD.', email: 'other@acme.com' });
+      expect(res.body).toMatchObject({
+        result: 'created',
+        processingStatus: 'Failed',
+        errorDetails: 'Possible duplicate of: Acme Ltd.',
+      });
+      const saved = (await rows()).find((row) => row.id !== existing.id);
+      expect(saved).toMatchObject({
+        processing_status: 'Failed',
+        error_details: 'Possible duplicate of: Acme Ltd.',
+      });
+    });
+
+    it('lists missing fields and the possible duplicate together', async () => {
+      await uploadExtracting({ companyName: 'Acme', email: null });
+      const res = await uploadExtracting({ ...first, shipperName: null });
+      expect(res.body).toMatchObject({
+        processingStatus: 'Failed',
+        errorDetails: 'Missing required fields: Shipper. Possible duplicate of: Acme.',
+      });
+    });
+
+    it('blocks saving the reviewed client until the other one is deleted, then clears the note', async () => {
+      const original = await uploadExtracting(first);
       const res = await uploadExtracting({ ...first, email: 'other@acme.com' });
-      expect(res.body).toMatchObject({ result: 'created' });
-      expect(await rows()).toHaveLength(2);
+      const save = () =>
+        request(app.getHttpServer())
+          .patch(`/api/v1/clients/${res.body.clientId}`)
+          .set('X-API-Key', KEY)
+          .send({ originPort: 'Ningbo' });
+
+      // Two Success clients of one company would each get an email (ADR-49)
+      await save().expect(409);
+      await request(app.getHttpServer())
+        .delete(`/api/v1/clients/${original.body.clientId}`)
+        .set('X-API-Key', KEY)
+        .expect(204);
+      const saved = await save().expect(200);
+      expect(saved.body).toMatchObject({ processingStatus: 'Success', errorDetails: null });
     });
 
     it('creates a new record each time when there is no company name and no email', async () => {

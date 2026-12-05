@@ -127,6 +127,34 @@ export class ClientsRepository {
     return rows[0]?.id ?? null;
   }
 
+  // A client with the same company name and another email, or none (ARCHITECTURE 9.3, ADR-48)
+  async findPossibleDuplicate(keys: {
+    companyName: string;
+    email: string;
+  }): Promise<{ id: string; companyName: string | null } | null> {
+    const { rows } = await this.pool.query<{ id: string; companyName: string | null }>(
+      `SELECT id, company_name AS "companyName" FROM clients
+       WHERE company_name_normalized = $1 AND email_normalized IS DISTINCT FROM $2
+       ORDER BY date_added, id LIMIT 1`,
+      [keys.companyName, keys.email],
+    );
+    return rows[0] ?? null;
+  }
+
+  // Another client with the same company name, whatever its email (editing, ADR-49)
+  async findSameCompanyName(
+    companyName: string,
+    excludeId: string,
+  ): Promise<{ id: string; companyName: string | null } | null> {
+    const { rows } = await this.pool.query<{ id: string; companyName: string | null }>(
+      `SELECT id, company_name AS "companyName" FROM clients
+       WHERE company_name_normalized = $1 AND id <> $2
+       ORDER BY date_added, id LIMIT 1`,
+      [companyName, excludeId],
+    );
+    return rows[0] ?? null;
+  }
+
   // Returns the new client's ID
   async create(client: ClientWrite): Promise<string> {
     const { rows } = await this.pool.query<{ id: string }>(
