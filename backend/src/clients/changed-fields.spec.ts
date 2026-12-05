@@ -6,18 +6,22 @@ const current = {
   address: null,
   phone: '03-1234567',
   email: 'a@acme.com',
+  shipperName: 'Ningbo Star Co',
   originPort: null,
   originCountry: null,
   destinationPort: null,
-  incoterms: null,
-  shipmentType: 'FCL',
 } as ClientFields;
 
 describe('changedFieldNames', () => {
   it('lists only fields whose value changed', () => {
     expect(
       changedFieldNames(
-        { companyName: 'Acme', phone: '03-7654321', address: 'Tel Aviv', shipmentType: 'FCL' },
+        {
+          companyName: 'Acme',
+          phone: '03-7654321',
+          address: 'Tel Aviv',
+          shipperName: 'Ningbo Star Co',
+        },
         current,
       ),
     ).toEqual(['phone', 'address']);

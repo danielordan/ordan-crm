@@ -29,10 +29,10 @@ const TEXT_FIELDS = [
   ['address', 'address'],
   ['phone', 'phone'],
   ['email', 'email'],
+  ['shipperName', 'shipper_name'],
   ['originPort', 'origin_port'],
   ['originCountry', 'origin_country'],
   ['destinationPort', 'destination_port'],
-  ['incoterms', 'incoterms'],
 ] as const;
 
 // Only a changed value is checked, so an old or extracted value that does not fit the format

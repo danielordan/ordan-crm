@@ -6,11 +6,10 @@ const complete: ClientFields = {
   address: '1 Port Rd',
   phone: '03-555',
   email: 'a@acme.com',
+  shipperName: 'Ningbo Star Co',
   originPort: 'Shanghai',
   originCountry: 'China',
   destinationPort: 'Haifa',
-  incoterms: 'FOB',
-  shipmentType: 'FCL',
 };
 
 describe('ClientStatusService', () => {
@@ -20,10 +19,8 @@ describe('ClientStatusService', () => {
     expect(service.compute(complete)).toEqual({ processingStatus: 'Success', errorDetails: null });
   });
 
-  it('does not require address, phone and shipment type', () => {
-    expect(
-      service.compute({ ...complete, address: null, phone: null, shipmentType: null }),
-    ).toEqual({
+  it('does not require address and phone', () => {
+    expect(service.compute({ ...complete, address: null, phone: null })).toEqual({
       processingStatus: 'Success',
       errorDetails: null,
     });
@@ -32,10 +29,10 @@ describe('ClientStatusService', () => {
   it.each<[keyof ClientFields, string]>([
     ['companyName', 'Company Name'],
     ['email', 'Email'],
+    ['shipperName', 'Shipper'],
     ['originPort', 'Origin Port'],
     ['originCountry', 'Origin Country'],
     ['destinationPort', 'Destination Port'],
-    ['incoterms', 'Incoterms'],
   ])('fails when %s is missing', (field, label) => {
     expect(service.compute({ ...complete, [field]: null })).toEqual({
       processingStatus: 'Failed',
@@ -52,8 +49,13 @@ describe('ClientStatusService', () => {
   });
 
   it('lists every missing field, in a fixed order', () => {
-    const result = service.compute({ ...complete, incoterms: null, email: null });
-    expect(result.errorDetails).toBe('Missing required fields: Email, Incoterms.');
+    const result = service.compute({
+      ...complete,
+      destinationPort: null,
+      shipperName: null,
+      email: null,
+    });
+    expect(result.errorDetails).toBe('Missing required fields: Email, Shipper, Destination Port.');
   });
 
   it('treats blank text as missing', () => {

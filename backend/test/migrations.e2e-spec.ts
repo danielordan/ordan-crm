@@ -57,6 +57,18 @@ describe('Database migrations (e2e)', () => {
     ]);
   });
 
+  it('has the shipper column and no Incoterms or Shipment Type columns (ADR-46)', async () => {
+    const { rows } = await pool!.query<{ column_name: string }>(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'clients'`,
+      [TEST_SCHEMA],
+    );
+    const columns = rows.map((row) => row.column_name);
+    expect(columns).toContain('shipper_name');
+    expect(columns).not.toContain('incoterms');
+    expect(columns).not.toContain('shipment_type');
+  });
+
   it('changes nothing when run again', async () => {
     const before = await indexes();
     const result = await runMigrations(pool!);

@@ -15,15 +15,17 @@ describe('updateClientSchema', () => {
     expect(updateClientSchema.parse({ phone: null })).toEqual({ phone: null });
   });
 
-  it.each(['FCL', 'LCL', null])('accepts shipmentType %j', (shipmentType) => {
-    expect(updateClientSchema.parse({ shipmentType })).toEqual({ shipmentType });
+  it('accepts shipperName as free text', () => {
+    expect(updateClientSchema.parse({ shipperName: 'Ningbo Star Co' })).toEqual({
+      shipperName: 'Ningbo Star Co',
+    });
   });
 
   it.each([
     ['an empty body', {}],
     ['an unknown field', { processingStatus: 'Success' }],
-    ['an invalid shipment type', { shipmentType: 'AIR' }],
-    ['a blank shipment type', { shipmentType: '' }],
+    ['the removed shipmentType field', { shipmentType: 'FCL' }],
+    ['the removed incoterms field', { incoterms: 'FOB' }],
     ['a value that is not text', { email: 5 }],
     ['a NUL character', { email: 'a\0b' }],
   ])('rejects %s', (_name, body) => {

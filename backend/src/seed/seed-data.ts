@@ -50,7 +50,14 @@ const ORIGINS: [string, string][] = [
 ];
 
 const DESTINATIONS = ['Haifa', 'Ashdod', 'Eilat'];
-const INCOTERMS = ['FOB', 'CIF', 'EXW', 'CFR', 'DAP'];
+const SHIPPERS = [
+  'Zhejiang Sunrise Trading Co., Ltd.',
+  'Ningbo Ocean Star Industrial Co., Ltd.',
+  'Shenzhen Bright Electronics Ltd.',
+  'Hanil Logistics Korea Co., Ltd.',
+  'Gujarat Textile Exports Pvt. Ltd.',
+  'Anadolu Dis Ticaret A.S.',
+];
 const PHONE_FORMATS = [
   (n: number) => `+972 3 555 ${String(1000 + n).slice(-4)}`,
   (n: number) => `03-555-${String(2000 + n).slice(-4)}`,
@@ -71,11 +78,10 @@ function buildInput(n: number): ClientFields {
     address: `${10 + n} Harbour Road, ${DESTINATIONS[n % DESTINATIONS.length]}, Israel`,
     phone: PHONE_FORMATS[n % PHONE_FORMATS.length](n),
     email: `info@${slug}.co.il`,
+    shipperName: SHIPPERS[n % SHIPPERS.length],
     originPort,
     originCountry,
     destinationPort: DESTINATIONS[n % DESTINATIONS.length],
-    incoterms: INCOTERMS[n % INCOTERMS.length],
-    shipmentType: n % 3 === 0 ? 'LCL' : 'FCL',
   };
 
   if (n % 7 === 3) input.address = null;
@@ -84,9 +90,9 @@ function buildInput(n: number): ClientFields {
     const missing: (keyof ClientFields)[][] = [
       ['email'],
       ['companyName'],
-      ['incoterms', 'shipmentType'],
+      ['shipperName'],
       ['originPort', 'originCountry', 'destinationPort'],
-      ['email', 'incoterms'],
+      ['email', 'shipperName'],
       ['companyName', 'email'],
     ];
     for (const field of missing[Math.floor(n / 5) % missing.length]) input[field] = null;

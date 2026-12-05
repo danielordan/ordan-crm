@@ -14,11 +14,10 @@ const failedClient: Client = {
   address: null,
   phone: '+972 3 555 1234',
   email: null,
+  shipperName: 'Ningbo Star Co',
   originPort: 'Shanghai',
   originCountry: 'China',
   destinationPort: 'Haifa',
-  incoterms: 'FOB',
-  shipmentType: 'FCL',
   dateAdded: '2026-07-20T11:32:00.000Z',
   processingStatus: 'Failed',
   errorDetails: 'Missing required fields: Email.',
@@ -86,16 +85,18 @@ describe('ClientDetailsView', () => {
         'Address',
         'Phone',
         'Email',
+        'Shipper',
         'Origin Port',
         'Origin Country',
         'Destination Port',
-        'Incoterms',
-        'Shipment Type',
         'Date Added',
         'Processing Status',
       ]);
       expect(screen.getAllByText('NOT Available')).toHaveLength(2);
       expect(screen.getByRole('heading', { name: 'Shipment Details' })).toBeInTheDocument();
+      expect(screen.getByText('Ningbo Star Co')).toBeInTheDocument();
+      expect(screen.queryByText('Incoterms')).not.toBeInTheDocument();
+      expect(screen.queryByText('Shipment Type')).not.toBeInTheDocument();
       expect(screen.getByText('Jul 20, 2026 14:32')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Back to Clients' })).toHaveAttribute(
         'href',
@@ -178,8 +179,8 @@ describe('ClientDetailsView', () => {
       expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
       expect(screen.getByLabelText('Company Name')).toHaveValue('Blue Ocean Imports');
       expect(screen.getByLabelText('Email')).toHaveValue('');
-      const options = within(screen.getByLabelText('Shipment Type')).getAllByRole('option');
-      expect(options.map((option) => option.textContent)).toEqual(['NOT Available', 'FCL', 'LCL']);
+      expect(screen.getByLabelText('Shipper')).toHaveValue('Ningbo Star Co');
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     });
 
     it('saves all fields and shows the recalculated status', async () => {
@@ -201,24 +202,23 @@ describe('ClientDetailsView', () => {
         address: '',
         phone: '+972 3 555 1234',
         email: 'info@blueocean.co.il',
+        shipperName: 'Ningbo Star Co',
         originPort: 'Shanghai',
         originCountry: 'China',
         destinationPort: 'Haifa',
-        incoterms: 'FOB',
-        shipmentType: 'FCL',
       });
     });
 
-    it('sends NOT Available in Shipment Type as null', async () => {
-      respond(successClient, jsonResponse(successClient));
+    it('rejects a Shipper in another language without calling the server', async () => {
+      respond(successClient);
       await renderView();
       await clickButton('Edit');
-      await userEvent.selectOptions(screen.getByLabelText('Shipment Type'), 'NOT Available');
+      await userEvent.clear(screen.getByLabelText('Shipper'));
+      await userEvent.type(screen.getByLabelText('Shipper'), 'שולח');
       await clickButton('Save');
 
-      await screen.findByRole('button', { name: 'Edit' });
-      const body = JSON.parse(fetchMock.mock.calls[1][1]?.body as string) as object;
-      expect(body).toMatchObject({ shipmentType: null });
+      expect(screen.getByLabelText('Shipper')).toHaveAttribute('aria-invalid', 'true');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     it('Cancel restores the original values without calling the server', async () => {

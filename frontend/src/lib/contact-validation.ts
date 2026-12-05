@@ -86,10 +86,10 @@ const TEXT_FIELDS: ClientField[] = [
   'address',
   'phone',
   'email',
+  'shipperName',
   'originPort',
   'originCountry',
   'destinationPort',
-  'incoterms',
 ];
 
 export type FieldErrors = Partial<Record<ClientField, string>>;

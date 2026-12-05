@@ -26,8 +26,7 @@ const complete: ExtractedData = {
   originPort: 'Shanghai',
   originCountry: 'China',
   destinationPort: 'Haifa',
-  incoterms: 'FOB',
-  shipmentType: 'FCL',
+  shipperName: 'Ningbo Star Co',
 };
 
 interface LogRow {

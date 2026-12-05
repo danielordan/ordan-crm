@@ -101,13 +101,14 @@ describe('GET /api/v1/clients (e2e)', () => {
           phone: '03-777-0000',
           originCountry: 'Vietnam',
           originPort: 'Ho Chi Minh City',
+          shipperName: 'Saigon Rubber Export JSC',
         }),
         testClient({
           companyName: '50% Off_Store',
           email: 'deals@store.com',
           processingStatus: 'Failed',
-          errorDetails: 'Missing required fields: Incoterms.',
-          incoterms: null,
+          errorDetails: 'Missing required fields: Shipper.',
+          shipperName: null,
         }),
         testClient({
           companyName: null,
@@ -142,6 +143,7 @@ describe('GET /api/v1/clients (e2e)', () => {
     it('searches the other client fields, such as origin country and port', async () => {
       expect(await names({ search: 'vietnam' })).toEqual(['Galil Trading']);
       expect(await names({ search: 'Chi Minh' })).toEqual(['Galil Trading']);
+      expect(await names({ search: 'saigon RUBBER' })).toEqual(['Galil Trading']);
     });
 
     it('matches special characters literally', async () => {

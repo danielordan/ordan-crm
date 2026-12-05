@@ -14,7 +14,7 @@
 המשתמש מעלה ידנית PDF דיגיטלי של HBL, והמערכת מבצעת את שאר התהליך אוטומטית:
 
 1. חילוץ פרטי ה-Consignee: Company Name, Address, Phone ו-Email.
-2. חילוץ פרטי המשלוח: נמל מוצא, מדינת מוצא, נמל יעד, תנאי מכר (Incoterms) וסוג משלוח (FCL/LCL).
+2. חילוץ פרטי המשלוח: שם השולח (Shipper), נמל מוצא, מדינת מוצא ונמל יעד.
 3. בדיקת כפילות מול מאגר הלקוחות.
 4. שמירת לקוח חדש במאגר, כולל פרטי המשלוח.
 5. כשחסר מידע חובה או שהחילוץ נכשל: הודעה במסך שמעבירה את המקרה לטיפול ידני, לפי הכללים במסמך זה.
@@ -163,7 +163,7 @@
 - **Actions**: כפתור **View**.
 
 #### יכולות הטבלה
-- **חיפוש** בשדה אחד, בכל פרטי הלקוח: Company Name, Email, Phone, Address, Origin Port, Origin Country, Destination Port, Incoterms ו-Shipment Type. חיפוש טלפון מתעלם מכל תו שאינו ספרה. טקסט השדה: `Search by company, email, phone, country, port...`.
+- **חיפוש** בשדה אחד, בכל פרטי הלקוח: Company Name, Email, Phone, Address, Shipper, Origin Port, Origin Country ו-Destination Port. חיפוש טלפון מתעלם מכל תו שאינו ספרה. טקסט השדה: `Search by company, email, phone, country, port...`.
 - **סינון** לפי Processing Status: `All Processing Status`, `Success`, `Failed`.
 - **מיון** לפי Date Added. ברירת המחדל: החדשים ראשונים.
 - **Pagination** של 25 לקוחות בעמוד, עם כפתורי **Previous** ו-**Next** בלבד, בלי מספרי עמודים ובלי ספירה כוללת.
@@ -193,7 +193,8 @@
 ### 4.4 חילוץ מידע מה-PDF
 - ה-MVP מיועד לקובצי PDF דיגיטליים של HBL, עם טקסט שאפשר לחלץ. אין צורך ב-OCR.
 - בכל מסמך יש Consignee אחד בלבד.
-- המערכת לא מנחשת ולא משלימה מידע. כל שדה נלקח רק אם הוא מופיע בפועל במסמך.
+- המערכת לא מנחשת ולא משלימה מידע. כל שדה נלקח רק אם הוא מופיע בפועל במסמך, מלבד חריג אחד: **Origin Country**.
+- **Origin Country:** אם המדינה כתובה במסמך, היא נלקחת מהמסמך. אם היא לא כתובה אבל נמל הטעינה (Origin Port) ידוע, ה-AI משלים את המדינה שבה נמצא הנמל, באנגלית, רק כשברור איזה נמל זה. אם שם הנמל לא ברור, השדה נשאר חסר. אסור לקחת את המדינה מהכתובת של אחד הצדדים. במסך אין סימון שהמדינה הושלמה, ואפשר לתקן אותה בעריכה.
 - כשה-Consignee הוא "TO ORDER", "TO THE ORDER OF ..." או בנק, ה-Company Name נחשב **חסר**.
 - כשמופיעים במסמך כמה מיילים או כמה טלפונים של ה-Consignee, נשמר **הראשון** שמופיע במסמך.
 
@@ -205,11 +206,10 @@
 | Consignee | Email | כן |
 | Consignee | Address | לא |
 | Consignee | Phone | לא |
-| פרטי משלוח | Origin Port (נמל מוצא) | כן |
+| פרטי משלוח | Shipper (שם החברה מבלוק ה-Shipper בלבד, בלי כתובת ופרטי קשר) | כן |
+| פרטי משלוח | Origin Port (נמל מוצא / נמל הטעינה) | כן |
 | פרטי משלוח | Origin Country (מדינת המוצא שממנה המשלוח יצא בפועל) | כן |
 | פרטי משלוח | Destination Port (נמל יעד) | כן |
-| פרטי משלוח | Incoterms (תנאי מכר) | כן |
-| פרטי משלוח | Shipment Type (`FCL` או `LCL`) | לא. לא תמיד מופיע במסמך |
 
 בנוסף נשמרים:
 - **Date Added**: התאריך והשעה שבהם הלקוח נוסף לראשונה.
@@ -220,7 +220,7 @@
 
 | סטטוס | מתי |
 |---|---|
-| `Success` | כל שדות החובה בסעיף 4.4 קיימים. Address, Phone ו-Shipment Type יכולים לחסור. לקוח עם Email ובלי Phone הוא `Success`. לקוח עם Phone ובלי Email הוא `Failed`, ונשמר כדי שאפשר יהיה להתקשר אליו. |
+| `Success` | כל שדות החובה בסעיף 4.4 קיימים. Address ו-Phone יכולים לחסור. לקוח עם Email ובלי Phone הוא `Success`. לקוח עם Phone ובלי Email הוא `Failed`, ונשמר כדי שאפשר יהיה להתקשר אליו. |
 | `Failed` | חסר לפחות שדה חובה אחד. Error Details מפרט את כל השדות החסרים. |
 
 #### כשל חילוץ מלא
@@ -236,18 +236,17 @@
 2. **Address**
 3. **Phone**
 4. **Email**
-5. **Origin Port**
-6. **Origin Country**
-7. **Destination Port**
-8. **Incoterms**
-9. **Shipment Type**
-10. **Date Added**
-11. **Processing Status**
-12. **Error Details**: מוצג רק כשהסטטוס הוא `Failed`.
+5. **Shipper**
+6. **Origin Port**
+7. **Origin Country**
+8. **Destination Port**
+9. **Date Added**
+10. **Processing Status**
+11. **Error Details**: מוצג רק כשהסטטוס הוא `Failed`.
 
 #### עריכה
 - כפתור **Edit**. במצב עריכה מוצגים הכפתורים **Save** ו-**Cancel**. Cancel מחזיר את הערכים המקוריים.
-- ניתן לערוך את כל השדות 1–9.
+- ניתן לערוך את כל השדות 1–8.
 - הנתונים נשמרים בדיוק כפי שהוזנו, בכפוף לבדיקות שלמטה. כל הבדיקות חלות רק כשהערך שונה:
   - **אנגלית בלבד:** בכל שדות הטקסט (1–8) מותרות רק אותיות באנגלית (A–Z), יחד עם ספרות, רווחים וסימני פיסוק. אות מכל שפה אחרת, כולל אותיות עם סימנים כמו `ü`, חוסמת את השמירה, ומוצגת ליד השדה ההודעה `Use English characters only.`
 - בדיקת פורמט קיימת רק ל-Email ול-Phone:
@@ -299,7 +298,7 @@
 | **Try Again** נכשל 3 פעמים לאותו קובץ | ההודעה `Could not process this file after several attempts. Please handle it manually.`, והכפתור **Try Again** לא מוצג יותר. |
 | PDF בלי טקסט, אף שדה שלא חולץ, כשל AI או חריגה מ-60 שניות | לא נוצרת רשומה. מוצגת ההודעה `Could not extract information from the file. Please try again.` והכפתור **Try Again**. |
 | שדה חובה אחד או יותר חסר | שמירה עם `Failed`, ו-Error Details מפרט את כל השדות החסרים. מוצגת ההודעה `Information was extracted, but some required fields are missing.`, רשימת השדות החסרים והכפתור **Edit Client**. |
-| Address, Phone או Shipment Type חסרים | שמירה עם `Success`, ותצוגה כ-`NOT Available`. |
+| Address או Phone חסרים | שמירה עם `Success`, ותצוגה כ-`NOT Available`. |
 | Consignee הוא "TO ORDER" או בנק | Company Name נחשב חסר. |
 | כמה מיילים או טלפונים | נשמר הראשון במסמך. |
 | לקוח כפול | אין רשומה חדשה ואין שינוי ברשומה הקיימת. מוצגת הודעת כפילות. |

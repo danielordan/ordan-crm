@@ -39,11 +39,10 @@ const SEARCHABLE_COLUMNS = [
   'company_name',
   'email',
   'address',
+  'shipper_name',
   'origin_port',
   'origin_country',
   'destination_port',
-  'incoterms',
-  'shipment_type',
 ];
 
 // Builds the list query. All user values are bind parameters; the sort direction comes from a
@@ -101,7 +100,7 @@ export function buildDuplicateQuery(keys: DuplicateKeys, excludeId?: string): Sq
 }
 
 const CLIENT_COLUMNS = `id, company_name, company_name_normalized, address, phone, email,
-  email_normalized, origin_port, origin_country, destination_port, incoterms, shipment_type,
+  email_normalized, shipper_name, origin_port, origin_country, destination_port,
   date_added, processing_status, error_details`;
 
 @Injectable()
@@ -133,9 +132,9 @@ export class ClientsRepository {
     const { rows } = await this.pool.query<{ id: string }>(
       `INSERT INTO clients (
          company_name, company_name_normalized, address, phone, phone_digits, email,
-         email_normalized, origin_port, origin_country, destination_port, incoterms,
-         shipment_type, processing_status, error_details
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         email_normalized, shipper_name, origin_port, origin_country, destination_port,
+         processing_status, error_details
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
        RETURNING id`,
       [
         client.companyName,
@@ -145,11 +144,10 @@ export class ClientsRepository {
         client.phoneDigits,
         client.email,
         client.emailNormalized,
+        client.shipperName,
         client.originPort,
         client.originCountry,
         client.destinationPort,
-        client.incoterms,
-        client.shipmentType,
         client.processingStatus,
         client.errorDetails,
       ],
@@ -168,13 +166,12 @@ export class ClientsRepository {
          phone_digits = $6,
          email = $7,
          email_normalized = $8,
-         origin_port = $9,
-         origin_country = $10,
-         destination_port = $11,
-         incoterms = $12,
-         shipment_type = $13,
-         processing_status = $14,
-         error_details = $15
+         shipper_name = $9,
+         origin_port = $10,
+         origin_country = $11,
+         destination_port = $12,
+         processing_status = $13,
+         error_details = $14
        WHERE id = $1
        RETURNING ${CLIENT_COLUMNS}`,
       [
@@ -186,11 +183,10 @@ export class ClientsRepository {
         client.phoneDigits,
         client.email,
         client.emailNormalized,
+        client.shipperName,
         client.originPort,
         client.originCountry,
         client.destinationPort,
-        client.incoterms,
-        client.shipmentType,
         client.processingStatus,
         client.errorDetails,
       ],
@@ -198,7 +194,6 @@ export class ClientsRepository {
     return rows[0] ?? null;
   }
 
-  // Returns whether a client was deleted
   // Returns the deleted client's company name for the activity log, or null when not found
   async delete(id: string): Promise<{ companyName: string | null } | null> {
     const { rows } = await this.pool.query<{ companyName: string | null }>(

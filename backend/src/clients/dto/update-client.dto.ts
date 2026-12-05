@@ -9,18 +9,17 @@ const textField = z
   .nullable()
   .optional();
 
-// Body of PATCH /api/v1/clients/:id (ARCHITECTURE 12.1). No format validation except shipmentType.
+// Body of PATCH /api/v1/clients/:id (ARCHITECTURE 12.1). No format validation.
 export const updateClientSchema = z
   .strictObject({
     companyName: textField,
     address: textField,
     phone: textField,
     email: textField,
+    shipperName: textField,
     originPort: textField,
     originCountry: textField,
     destinationPort: textField,
-    incoterms: textField,
-    shipmentType: z.enum(['FCL', 'LCL']).nullable().optional(),
   })
   .refine((body) => Object.keys(body).length > 0);
 

@@ -63,7 +63,7 @@ describe('validateEnv', () => {
     expect(env.OPENAI_TIMEOUT_MS).toBe(60000);
     expect(env.DATABASE_SCHEMA).toBe('public');
     expect(env.OPENAI_MODEL).toBe('gpt-5.4-mini');
-    expect(env.OPENAI_EXTRACTION_PROMPT_VERSION).toBe('v4');
+    expect(env.OPENAI_EXTRACTION_PROMPT_VERSION).toBe('v6');
   });
 
   it('requires OPENAI_API_KEY, also when left empty', () => {

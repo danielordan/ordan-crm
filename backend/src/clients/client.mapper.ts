@@ -26,11 +26,10 @@ export function toClientFields(row: ClientRow): ClientFields {
     address: row.address,
     phone: row.phone,
     email: row.email,
+    shipperName: row.shipper_name,
     originPort: row.origin_port,
     originCountry: row.origin_country,
     destinationPort: row.destination_port,
-    incoterms: row.incoterms,
-    shipmentType: row.shipment_type,
   };
 }
 

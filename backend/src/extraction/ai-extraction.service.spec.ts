@@ -13,8 +13,7 @@ const data: ExtractedData = {
   originPort: 'Shanghai',
   originCountry: 'China',
   destinationPort: 'Haifa',
-  incoterms: 'FOB',
-  shipmentType: 'LCL',
+  shipperName: 'Ningbo Star Co',
 };
 
 function setup(parse: jest.Mock, timeoutMs = 1000) {
@@ -47,7 +46,11 @@ describe('OpenAIShipmentDataExtractor', () => {
     expect(body.store).toBe(false);
     expect(body.input).toContain('document text');
     expect(body.instructions).not.toContain('document text');
-    expect(body.instructions).toContain('only if that exact term appears');
+    expect(body.instructions).toContain('shipperName is the company name from the Shipper block');
+    expect(body.instructions).toContain('return the country where that port is located');
+    expect(body.instructions).toContain('Never deduce it from the address of any party');
+    expect(body.instructions).not.toContain('incoterms');
+    expect(body.instructions).not.toContain('shipmentType');
     expect(options.maxRetries).toBe(0);
     expect(options.signal).toBeInstanceOf(AbortSignal);
   });
@@ -75,7 +78,7 @@ describe('OpenAIShipmentDataExtractor', () => {
   it.each([
     ['a refusal', { status: 'completed', output_parsed: null }],
     ['a cut-off answer', { status: 'incomplete', output_parsed: data }],
-    ['invalid data', { status: 'completed', output_parsed: { ...data, shipmentType: 'AIR' } }],
+    ['invalid data', { status: 'completed', output_parsed: { ...data, shipperName: 5 } }],
     ['a missing field', { status: 'completed', output_parsed: { companyName: 'Acme' } }],
   ])('fails with AI_SCHEMA_ERROR on %s', async (_name, response) => {
     const parse = jest.fn().mockResolvedValue(response);

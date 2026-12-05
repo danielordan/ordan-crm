@@ -15,6 +15,7 @@ describe('buildSeedClients', () => {
     expect(clients.some((c) => c.address === null)).toBe(true);
     expect(clients.some((c) => c.companyName === null && c.email === null)).toBe(true);
     expect(clients.some((c) => c.phone?.startsWith('+972 3 555'))).toBe(true);
+    expect(clients.some((c) => c.shipperName === null)).toBe(true);
   });
 
   it('keeps status consistent with required fields', () => {
@@ -22,11 +23,10 @@ describe('buildSeedClients', () => {
       const complete = [
         c.companyName,
         c.email,
+        c.shipperName,
         c.originPort,
         c.originCountry,
         c.destinationPort,
-        c.incoterms,
-        c.shipmentType,
       ].every((v) => v !== null);
       expect(c.processingStatus).toBe(complete ? 'Success' : 'Failed');
       expect(c.errorDetails === null).toBe(complete);

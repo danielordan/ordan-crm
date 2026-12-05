@@ -58,11 +58,10 @@ describe('buildListQuery', () => {
       'company_name',
       'email',
       'address',
+      'shipper_name',
       'origin_port',
       'origin_country',
       'destination_port',
-      'incoterms',
-      'shipment_type',
     ]) {
       expect(text).toContain(`${column} ILIKE $1 ESCAPE '\\'`);
     }

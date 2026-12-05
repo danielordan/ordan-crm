@@ -24,11 +24,10 @@ export class ExtractionNormalizerService {
       address: cleanText(data.address),
       phone: cleanText(data.phone),
       email: cleanText(data.email),
+      shipperName: cleanText(data.shipperName),
       originPort: cleanText(data.originPort),
       originCountry: cleanText(data.originCountry),
       destinationPort: cleanText(data.destinationPort),
-      incoterms: cleanText(data.incoterms),
-      shipmentType: data.shipmentType,
     };
   }
 }

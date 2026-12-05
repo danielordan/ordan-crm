@@ -21,7 +21,7 @@ export const envSchema = z.object({
     .default('public'),
   OPENAI_API_KEY: z.string().trim().min(1, 'is required'),
   OPENAI_MODEL: z.string().trim().min(1).default('gpt-5.4-mini'),
-  OPENAI_EXTRACTION_PROMPT_VERSION: z.string().trim().min(1).default('v4'),
+  OPENAI_EXTRACTION_PROMPT_VERSION: z.string().trim().min(1).default('v6'),
 });
 
 export type Env = z.infer<typeof envSchema>;

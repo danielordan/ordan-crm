@@ -91,13 +91,13 @@
 - כותרת **Client Details**.
 - **Back to Clients** בצד שמאל, ו-**Edit** (Secondary) ו-**Delete** (Destructive) בצד ימין.
 - Card של פרטי הלקוח: Company Name, Address, Phone, Email.
-- Card נפרד של פרטי המשלוח, תחת הכותרת **Shipment Details**: Origin Port, Origin Country, Destination Port, Incoterms, Shipment Type.
+- Card נפרד של פרטי המשלוח, תחת הכותרת **Shipment Details**: Shipper, Origin Port, Origin Country, Destination Port. ה-Wireframes וה-Mockups עדיין מציגים Incoterms ו-Shipment Type; לפי החלטת המשתמש (Milestone 13, ADR-46) שני השדות הוסרו ו-Shipper בא במקומם.
 - Card של מצב הרשומה: Date Added בפורמט `Jul 20, 2026 14:32`, ו-Processing Status כ-Badge.
 - Panel של **Error Details** ברקע אדום בהיר, כמו ב-Mockups. מוצג רק כשהסטטוס הוא `Failed`.
 - לקוח שלא קיים, או מזהה לא תקין, מציג את דף **Page Not Found** (1.9).
 
 ### מצב עריכה
-- כל שדות הלקוח ושדות המשלוח הופכים ל-Inputs. **Shipment Type** הוא Dropdown עם הערכים `FCL`, `LCL` ו-`NOT Available`.
+- כל שדות הלקוח ושדות המשלוח הופכים ל-Inputs רגילים (אין Dropdown).
 - הכפתורים **Edit** ו-**Delete** מוחלפים ב-**Save** (Primary) וב-**Cancel** (Secondary).
 - אחרי **Save** מוצגים הערכים המעודכנים והסטטוס המחושב מחדש.
 - כפילות: Alert אדום מעל הטופס עם `A client with this company name and email already exists.` הטופס נשאר במצב עריכה.

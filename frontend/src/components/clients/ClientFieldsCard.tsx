@@ -1,16 +1,9 @@
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
 import type { Client, ClientField, ClientFormValues, FieldDefinition } from '@/lib/client-details';
 import type { FieldErrors } from '@/lib/contact-validation';
 import { isMissing, NOT_AVAILABLE } from '@/lib/format';
 import type { ReactNode } from 'react';
-
-const SHIPMENT_TYPE_OPTIONS = [
-  { value: '', label: NOT_AVAILABLE },
-  { value: 'FCL', label: 'FCL' },
-  { value: 'LCL', label: 'LCL' },
-];
 
 const ROW_CLASSES =
   'grid grid-cols-[180px_1fr] items-center gap-4 border-b border-border py-3 first:pt-0 last:border-0 last:pb-0';
@@ -65,31 +58,21 @@ export function ClientFieldsCard({
                 <label htmlFor={id} className="font-medium text-text-primary">
                   {fieldLabel}
                 </label>
-                {name === 'shipmentType' ? (
-                  <Select
+                <div className="flex flex-col gap-1">
+                  <Input
                     id={id}
-                    options={SHIPMENT_TYPE_OPTIONS}
                     value={form[name]}
                     disabled={disabled}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `${id}-error` : undefined}
                     onChange={(event) => onChange(name, event.target.value)}
                   />
-                ) : (
-                  <div className="flex flex-col gap-1">
-                    <Input
-                      id={id}
-                      value={form[name]}
-                      disabled={disabled}
-                      aria-invalid={error ? true : undefined}
-                      aria-describedby={error ? `${id}-error` : undefined}
-                      onChange={(event) => onChange(name, event.target.value)}
-                    />
-                    {error ? (
-                      <p id={`${id}-error`} className="text-body-sm text-error-text">
-                        {error}
-                      </p>
-                    ) : null}
-                  </div>
-                )}
+                  {error ? (
+                    <p id={`${id}-error`} className="text-body-sm text-error-text">
+                      {error}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             );
           })}

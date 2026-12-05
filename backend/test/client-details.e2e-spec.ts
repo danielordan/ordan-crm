@@ -39,12 +39,12 @@ describe('/api/v1/clients/:id (e2e)', () => {
     return clients;
   };
 
-  // A client missing incoterms, with its status consistent
+  // A client missing the shipper, with its status consistent
   const failedClient = (fields: Partial<SeedClient> = {}) =>
     testClient({
-      incoterms: null,
+      shipperName: null,
       processingStatus: 'Failed',
-      errorDetails: 'Missing required fields: Incoterms.',
+      errorDetails: 'Missing required fields: Shipper.',
       ...fields,
     });
 
@@ -66,11 +66,10 @@ describe('/api/v1/clients/:id (e2e)', () => {
         address: '1 Port Rd',
         phone: '03-555',
         email: 'a@acme.com',
+        shipperName: 'Ningbo Star Co',
         originPort: 'Shanghai',
         originCountry: 'China',
         destinationPort: 'Haifa',
-        incoterms: 'FOB',
-        shipmentType: 'FCL',
         dateAdded: '2026-07-20T11:32:00.000Z',
         processingStatus: 'Success',
         errorDetails: null,
@@ -91,9 +90,9 @@ describe('/api/v1/clients/:id (e2e)', () => {
   describe('PATCH: status', () => {
     it('becomes Success and clears error details when required fields are completed', async () => {
       const [client] = await seed(failedClient());
-      const res = await patch(client.id, { incoterms: 'CIF' }).expect(200);
+      const res = await patch(client.id, { shipperName: 'Busan Pacific Co' }).expect(200);
       expect(res.body).toMatchObject({
-        incoterms: 'CIF',
+        shipperName: 'Busan Pacific Co',
         processingStatus: 'Success',
         errorDetails: null,
       });
@@ -101,12 +100,12 @@ describe('/api/v1/clients/:id (e2e)', () => {
 
     it('becomes Failed and lists the missing fields when required fields are removed', async () => {
       const [client] = await seed(testClient());
-      const res = await patch(client.id, { email: '', incoterms: null }).expect(200);
+      const res = await patch(client.id, { email: '', shipperName: null }).expect(200);
       expect(res.body).toMatchObject({
         email: null,
-        incoterms: null,
+        shipperName: null,
         processingStatus: 'Failed',
-        errorDetails: 'Missing required fields: Email, Incoterms.',
+        errorDetails: 'Missing required fields: Email, Shipper.',
       });
     });
 
@@ -121,7 +120,8 @@ describe('/api/v1/clients/:id (e2e)', () => {
     it.each([
       [{ companyName: 'חברה בע"מ' }, 'companyName'],
       [{ originCountry: 'Türkiye' }, 'originCountry'],
-      [{ address: 'Москва 1', incoterms: 'FOB' }, 'address'],
+      [{ address: 'Москва 1', shipperName: 'Acme' }, 'address'],
+      [{ shipperName: '宁波星光' }, 'shipperName'],
     ])('rejects %j without saving anything', async (body, fields) => {
       const [client] = await seed(testClient({ originPort: 'Old' }));
       const res = await patch(client.id, { originPort: 'New', ...body }).expect(400);
@@ -218,10 +218,11 @@ describe('/api/v1/clients/:id (e2e)', () => {
 
     it('returns 400 for invalid bodies without saving', async () => {
       const [client] = await seed(testClient());
-      await patch(client.id, { shipmentType: 'AIR' }).expect(400);
+      await patch(client.id, { shipmentType: 'FCL' }).expect(400);
+      await patch(client.id, { incoterms: 'FOB' }).expect(400);
       await patch(client.id, {}).expect(400);
       await patch(client.id, { processingStatus: 'Success' }).expect(400);
-      expect((await get(client.id)).body.shipmentType).toBe('FCL');
+      expect((await get(client.id)).body).not.toHaveProperty('shipmentType');
     });
 
     it('returns 400 for an invalid id and 404 for an unknown client', async () => {

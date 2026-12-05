@@ -7,11 +7,10 @@ export const extractionSchema = z.object({
   address: z.string().nullable(),
   phone: z.string().nullable(),
   email: z.string().nullable(),
+  shipperName: z.string().nullable(),
   originPort: z.string().nullable(),
   originCountry: z.string().nullable(),
   destinationPort: z.string().nullable(),
-  incoterms: z.string().nullable(),
-  shipmentType: z.enum(['FCL', 'LCL']).nullable(),
 });
 
 export type ExtractedData = z.infer<typeof extractionSchema>;

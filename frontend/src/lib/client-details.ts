@@ -1,17 +1,14 @@
 import type { ProcessingStatus } from '@/components/ui/StatusBadge';
 
-export type ShipmentType = 'FCL' | 'LCL';
-
 export interface ClientFields {
   companyName: string | null;
   address: string | null;
   phone: string | null;
   email: string | null;
+  shipperName: string | null;
   originPort: string | null;
   originCountry: string | null;
   destinationPort: string | null;
-  incoterms: string | null;
-  shipmentType: ShipmentType | null;
 }
 
 export interface Client extends ClientFields {
@@ -40,11 +37,10 @@ export const CONSIGNEE_FIELDS: FieldDefinition[] = [
 ];
 
 export const SHIPMENT_FIELDS: FieldDefinition[] = [
+  { name: 'shipperName', label: 'Shipper' },
   { name: 'originPort', label: 'Origin Port' },
   { name: 'originCountry', label: 'Origin Country' },
   { name: 'destinationPort', label: 'Destination Port' },
-  { name: 'incoterms', label: 'Incoterms' },
-  { name: 'shipmentType', label: 'Shipment Type' },
 ];
 
 export function toFormValues(client: Client): ClientFormValues {
@@ -57,7 +53,7 @@ export function toFormValues(client: Client): ClientFormValues {
 
 // Body of PATCH /api/clients/:id. Text goes as entered; the backend turns blank text into null.
 export function toUpdateBody(values: ClientFormValues): ClientFields {
-  return { ...values, shipmentType: (values.shipmentType as ShipmentType) || null };
+  return { ...values };
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -1,15 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import type { ClientFields, ClientStatus } from './client.types';
 
-// Required for Success, with their display names (ARCHITECTURE 9.1). Address, Phone and
-// Shipment Type are optional (ADR-39).
+// Required for Success, with their display names (ARCHITECTURE 9.1). Address and Phone are
+// optional (ADR-39, ADR-46).
 const REQUIRED: [keyof ClientFields, string][] = [
   ['companyName', 'Company Name'],
   ['email', 'Email'],
+  ['shipperName', 'Shipper'],
   ['originPort', 'Origin Port'],
   ['originCountry', 'Origin Country'],
   ['destinationPort', 'Destination Port'],
-  ['incoterms', 'Incoterms'],
 ];
 
 @Injectable()

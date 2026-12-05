@@ -26,8 +26,7 @@ const complete: ExtractedData = {
   originPort: 'Shanghai',
   originCountry: 'China',
   destinationPort: 'Haifa',
-  incoterms: 'FOB',
-  shipmentType: 'FCL',
+  shipperName: 'Ningbo Star Co',
 };
 
 describe('POST /api/v1/documents/process (e2e)', () => {
@@ -92,36 +91,34 @@ describe('POST /api/v1/documents/process (e2e)', () => {
         phone_digits: '97235551234',
         email: 'info@acme.com',
         email_normalized: 'info@acme.com',
+        shipper_name: 'Ningbo Star Co',
         origin_port: 'Shanghai',
         origin_country: 'China',
         destination_port: 'Haifa',
-        incoterms: 'FOB',
-        shipment_type: 'FCL',
         processing_status: 'Success',
         error_details: null,
       });
     });
 
     it('saves the Failed status and lists every missing required field', async () => {
-      const res = await uploadExtracting({ email: null, incoterms: null, shipmentType: null });
+      const res = await uploadExtracting({ email: null, shipperName: null });
       const [row] = await rows();
       expect(res.body).toEqual({
         result: 'created',
         processingStatus: 'Failed',
         clientId: row.id,
-        errorDetails: 'Missing required fields: Email, Incoterms.',
+        errorDetails: 'Missing required fields: Email, Shipper.',
       });
       expect(row).toMatchObject({
         email: null,
-        incoterms: null,
-        shipment_type: null,
+        shipper_name: null,
         processing_status: 'Failed',
-        error_details: 'Missing required fields: Email, Incoterms.',
+        error_details: 'Missing required fields: Email, Shipper.',
       });
     });
 
-    it('allows a missing Address, Phone and Shipment Type in a Success', async () => {
-      const res = await uploadExtracting({ address: null, phone: null, shipmentType: null });
+    it('allows a missing Address and Phone in a Success', async () => {
+      const res = await uploadExtracting({ address: null, phone: null });
       expect(res.body).toMatchObject({ processingStatus: 'Success' });
       const [row] = await rows();
       expect(row).toMatchObject({ address: null, phone: null, phone_digits: null });
@@ -163,7 +160,11 @@ describe('POST /api/v1/documents/process (e2e)', () => {
       await uploadExtracting(existing);
       const before = await rows();
 
-      const res = await uploadExtracting({ ...repeated, originPort: 'Ningbo', incoterms: 'CIF' });
+      const res = await uploadExtracting({
+        ...repeated,
+        originPort: 'Ningbo',
+        shipperName: 'Other Co',
+      });
 
       expect(res.body).toEqual({ result: 'duplicate' });
       expect(await rows()).toEqual(before);
@@ -220,8 +221,7 @@ describe('POST /api/v1/documents/process (e2e)', () => {
         originPort: null,
         originCountry: null,
         destinationPort: null,
-        incoterms: null,
-        shipmentType: null,
+        shipperName: null,
       });
       expect(res.body).toEqual({ result: 'extraction_failed' });
       expect(await rows()).toHaveLength(0);
@@ -297,7 +297,7 @@ describe('POST /api/v1/documents/process (e2e)', () => {
     });
 
     it.each([
-      ['MANUAL_REVIEW', () => uploadExtracting({ incoterms: null })],
+      ['MANUAL_REVIEW', () => uploadExtracting({ shipperName: null })],
       [
         'EXTRACTION_FAILED',
         () => {

@@ -1,17 +1,15 @@
 export type ProcessingStatus = 'Success' | 'Failed';
-export type ShipmentType = 'FCL' | 'LCL';
 
-// The nine fields extracted from a document and editable by the user (PRD 4.4, 4.6)
+// The eight fields extracted from a document and editable by the user (PRD 4.4, 4.6)
 export interface ClientFields {
   companyName: string | null;
   address: string | null;
   phone: string | null;
   email: string | null;
+  shipperName: string | null;
   originPort: string | null;
   originCountry: string | null;
   destinationPort: string | null;
-  incoterms: string | null;
-  shipmentType: ShipmentType | null;
 }
 
 export interface ClientStatus {
@@ -50,11 +48,10 @@ export interface ClientRow extends ClientListRow {
   company_name_normalized: string | null;
   address: string | null;
   email_normalized: string | null;
+  shipper_name: string | null;
   origin_port: string | null;
   origin_country: string | null;
   destination_port: string | null;
-  incoterms: string | null;
-  shipment_type: ShipmentType | null;
   error_details: string | null;
 }
 

@@ -6,11 +6,10 @@ const data: ExtractedData = {
   address: '1 Port Rd',
   phone: '+972 3 555 1234',
   email: 'info@acme.com',
+  shipperName: 'Ningbo Star Co',
   originPort: 'Shanghai',
   originCountry: 'China',
   destinationPort: 'Haifa',
-  incoterms: 'FOB',
-  shipmentType: 'FCL',
 };
 
 describe('ExtractionNormalizerService', () => {
@@ -31,7 +30,15 @@ describe('ExtractionNormalizerService', () => {
   });
 
   it('removes NUL characters, which PostgreSQL cannot store', () => {
-    expect(normalizer.normalize({ ...data, incoterms: 'F\0OB\0' }).incoterms).toBe('F OB');
+    expect(normalizer.normalize({ ...data, originPort: 'Shang\0hai\0' }).originPort).toBe(
+      'Shang hai',
+    );
+  });
+
+  it('cleans the shipper name like the other text fields', () => {
+    expect(normalizer.normalize({ ...data, shipperName: '  Ningbo\n Star  Co ' }).shipperName).toBe(
+      'Ningbo Star Co',
+    );
   });
 
   it('does not validate or change the email format', () => {
