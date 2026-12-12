@@ -1,6 +1,7 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { ActivityLogService } from '../activity-log/activity-log.service';
 import type { N8nNotifier } from '../automations/n8n-notifier.service';
+import { NewClientEvent } from '../automations/new-client-event.service';
 import { ClientStatusService } from '../clients/client-status.service';
 import type { ClientFields } from '../clients/client.types';
 import type { ClientsRepository } from '../clients/clients.repository';
@@ -31,16 +32,29 @@ function setup(fields: ClientFields | ExtractionError) {
       return fields;
     }),
   };
+  const logger = {
+    setContext: jest.fn(),
+    info: jest.fn(),
+    warn: jest.fn(),
+  } as unknown as PinoLogger;
+  const clients = {
+    create: jest.fn().mockResolvedValue('client-1'),
+    claimNewClientEvent: jest.fn().mockResolvedValue(true),
+  };
   const service = new ProcessingService(
-    { setContext: jest.fn(), info: jest.fn(), warn: jest.fn() } as unknown as PinoLogger,
+    logger,
     { extract: jest.fn().mockResolvedValue('text') },
     { extract: jest.fn().mockResolvedValue({}) },
     normalizer,
     duplicates as unknown as DuplicateDetectionService,
     new ClientStatusService(),
-    { create: jest.fn().mockResolvedValue('client-1') } as unknown as ClientsRepository,
+    clients as unknown as ClientsRepository,
     { record: jest.fn().mockResolvedValue(undefined) } as unknown as ActivityLogService,
-    n8n as unknown as N8nNotifier,
+    new NewClientEvent(
+      logger,
+      clients as unknown as ClientsRepository,
+      n8n as unknown as N8nNotifier,
+    ),
   );
   return { service, n8n, duplicates };
 }

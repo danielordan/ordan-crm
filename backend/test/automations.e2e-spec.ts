@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/app-setup';
 import { ShipmentDataExtractor } from '../src/extraction/ai-extraction.service';
 import type { ExtractedData } from '../src/extraction/extraction.schema';
+import { N8nNotifier } from '../src/automations/n8n-notifier.service';
 import { DocumentTextExtractor } from '../src/extraction/pdf-text.service';
 import { UsersRepository } from '../src/users/users.repository';
 import { createTestDatabase, dropTestDatabase, insertClients, testClient } from './db';
@@ -72,6 +73,72 @@ describe('n8n automations (e2e)', () => {
         .set('X-API-Key', KEY)
         .send({ username: 'n8n-down', password: 'Ordan#Cargo26' })
         .expect(201);
+    });
+  });
+
+  describe('new-client event, once per client (ADR-54)', () => {
+    const upload = (data: ExtractedData) => {
+      dataExtractor.extract.mockResolvedValue(data);
+      return api()
+        .post('/api/v1/documents/process')
+        .set('X-API-Key', KEY)
+        .attach('file', Buffer.from('%PDF-1.7 x'), {
+          filename: 'hbl.pdf',
+          contentType: 'application/pdf',
+        })
+        .expect(200);
+    };
+    const edit = (id: string, body: Record<string, string>) =>
+      api().patch(`/api/v1/clients/${id}`).set('X-API-Key', KEY).send(body).expect(200);
+    const sentAt = async (id: string) => {
+      const { rows } = await pool.query<{ new_client_event_sent_at: Date | null }>(
+        'SELECT new_client_event_sent_at FROM clients WHERE id = $1',
+        [id],
+      );
+      return rows[0].new_client_event_sent_at;
+    };
+    type NotifySpy = jest.SpyInstance<Promise<void>, Parameters<N8nNotifier['notify']>>;
+    const newClientCalls = (spy: NotifySpy) =>
+      spy.mock.calls.filter(([event]) => event === 'new-client');
+
+    let notify: NotifySpy;
+    beforeEach(() => {
+      notify = jest.spyOn(app.get(N8nNotifier), 'notify');
+    });
+    afterEach(() => notify.mockRestore());
+
+    it('an upload saved as Success sends it and marks the client', async () => {
+      const res = await upload({
+        ...complete,
+        companyName: 'Once Upload Ltd',
+        email: 'a@once.com',
+      });
+      expect(newClientCalls(notify)).toHaveLength(1);
+      expect(await sentAt(res.body.clientId)).not.toBeNull();
+
+      // Editing it later never sends it again
+      await edit(res.body.clientId, { phone: '+972 3 555 0000' });
+      expect(newClientCalls(notify)).toHaveLength(1);
+    });
+
+    it('a Failed client sends it once, on the edit that makes it Success', async () => {
+      const res = await upload({ ...complete, companyName: 'Fixed Later Ltd', email: null });
+      expect(res.body).toMatchObject({ processingStatus: 'Failed' });
+      expect(newClientCalls(notify)).toHaveLength(0);
+      expect(await sentAt(res.body.clientId)).toBeNull();
+
+      await edit(res.body.clientId, { email: 'info@fixedlater.com' });
+      expect(newClientCalls(notify)).toHaveLength(1);
+      expect(newClientCalls(notify)[0][1]).toMatchObject({
+        clientId: res.body.clientId,
+        companyName: 'Fixed Later Ltd',
+        email: 'info@fixedlater.com',
+      });
+
+      // Failed again and back to Success: still only one event
+      await edit(res.body.clientId, { email: '' });
+      await edit(res.body.clientId, { email: 'sales@fixedlater.com' });
+      expect(newClientCalls(notify)).toHaveLength(1);
     });
   });
 

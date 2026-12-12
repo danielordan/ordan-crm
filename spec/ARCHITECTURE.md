@@ -402,6 +402,7 @@ schema_migrations   ← internal: which migrations were applied
 | `date_added` | `timestamptz` not null | `DEFAULT now()` |
 | `processing_status` | `text` not null | `CHECK (processing_status IN ('Success','Failed'))` |
 | `error_details` | `text` null | |
+| `new_client_event_sent_at` | `timestamptz` null | מתי נשלח אירוע `new-client` ל-n8n. `NULL` = עוד לא נשלח (ADR-54) |
 
 `date_added` נשמר ב-UTC (`timestamptz`), והתצוגה מומרת ל-Asia/Jerusalem ב-Frontend.
 
@@ -449,7 +450,7 @@ clients (processing_status, date_added DESC, id DESC)
 ### 11.7 Database Migrations
 - קובצי SQL ממוספרים בתיקייה `backend/src/migrations` (למשל `001_initial.sql`), שמנוהלים בגרסאות ב-Git.
 - רצים בפקודה אחת על ה-Database שמוגדר ב-`DATABASE_URL`. כל migration רץ בתוך transaction ונרשם ב-`schema_migrations`, כך שהרצה חוזרת היא idempotent.
-- ה-Migrations יוצרים את הטבלאות (`clients`, `users`), את ה-Indexes ואת הפעלת ה-RLS. `002_password_users.sql` מוסיף את עמודות שם המשתמש והסיסמה. `003_activity_logs.sql` יוצר את `activity_logs` (11.8). `004_shipper_name.sql` מוסיף את `shipper_name`, ו-`005_drop_incoterms_shipment_type.sql` מוחק את כל הלקוחות ואת עמודות `incoterms` ו-`shipment_type` (ADR-46). `006_company_name_normalized_v2.sql` מחשב מחדש את `company_name_normalized` לפי כלל 9.4 החדש (ADR-48).
+- ה-Migrations יוצרים את הטבלאות (`clients`, `users`), את ה-Indexes ואת הפעלת ה-RLS. `002_password_users.sql` מוסיף את עמודות שם המשתמש והסיסמה. `003_activity_logs.sql` יוצר את `activity_logs` (11.8). `004_shipper_name.sql` מוסיף את `shipper_name`, ו-`005_drop_incoterms_shipment_type.sql` מוחק את כל הלקוחות ואת עמודות `incoterms` ו-`shipment_type` (ADR-46). `006_company_name_normalized_v2.sql` מחשב מחדש את `company_name_normalized` לפי כלל 9.4 החדש (ADR-48). `007_new_client_event_sent.sql` מוסיף את `new_client_event_sent_at`, ומסמן את כל לקוחות ה-`Success` הקיימים כאילו כבר נשלחו (ADR-54).
 - לא משתמשים ב-Supabase CLI (הוא דורש Docker לחלק מהפעולות).
 - **סביבת Production:** Migrations רצות עליה רק באישור מפורש של המשתמש, לפי הנוהל בסעיף 21.
 
@@ -604,7 +605,7 @@ GET /api/v1/automations/failed-clients
 ## 14. שליחת מיילים
 המיילים נשלחים מ-n8n, שרץ ב-Docker במחשב המשתמש ונחשף לאינטרנט דרך ngrok (ADR-51, ADR-52). **עד שיוגדר אחרת, כל המיילים נשלחים רק לתיבת ה-Gmail של הפרויקט** (PRD 4.8), דרך SMTP עם App Password. אין לאפליקציה שירות מייל משלה.
 
-- **מהאפליקציה ל-n8n:** `N8nNotifier` שולח `POST {N8N_WEBHOOK_BASE_URL}/webhook/<event>` עם הכותרת `X-Automations-Key`. שני אירועים: `new-client` (רק כשלקוח נשמר ב-`Success`) ו-`new-user` (הרשמה, או כניסה ראשונה עם Google). זמן ההמתנה מוגבל ב-`N8N_TIMEOUT_MS`. שגיאה, זמן שעבר או תשובה שאינה 2xx לא נזרקים: נרשם `n8n_notify_failed` בלוג, וההעלאה או ההרשמה ממשיכות כרגיל. אין תור ואין שליחה חוזרת (ADR-8). בלי `N8N_WEBHOOK_BASE_URL` לא נשלח כלום.
+- **מהאפליקציה ל-n8n:** `N8nNotifier` שולח `POST {N8N_WEBHOOK_BASE_URL}/webhook/<event>` עם הכותרת `X-Automations-Key`. שני אירועים: `new-client` (פעם אחת לכל לקוח: בהעלאה שנשמרת ב-`Success`, או בעריכה שמעבירה אותו ל-`Success`, ADR-54) ו-`new-user` (הרשמה, או כניסה ראשונה עם Google). זמן ההמתנה מוגבל ב-`N8N_TIMEOUT_MS`. שגיאה, זמן שעבר או תשובה שאינה 2xx לא נזרקים: נרשם `n8n_notify_failed` בלוג, וההעלאה או ההרשמה ממשיכות כרגיל. אין תור ואין שליחה חוזרת (ADR-8). בלי `N8N_WEBHOOK_BASE_URL` לא נשלח כלום.
 - **מ-n8n לאפליקציה:** האוטומציות השבועיות קוראות ל-Endpoints שבסעיף 12.5.
 - **ב-n8n:** Workflow נפרד לכל אוטומציה (01–05), ו-`00 — Error Catch-All` שמוגדר כ-Error Workflow של כולן. `01` מפעיל את `05` (בדיקת ליד חם, ADR-53) בלי לחכות לו. עותקי גיבוי של ה-Workflows ב-`automations/workflows/` (בלי מפתחות ובלי כתובת ה-Gmail), ומדריכי בנייה ב-`automations/guides/`.
 - שליחה דרך סוכן עם קונקטור ל-Microsoft 365 נשארת עתידית (סעיף 25).
@@ -1225,3 +1226,8 @@ ShipmentDataExtractor      extract(text): ExtractedShipmentData → OpenAIShipme
 **הקשר:** בתוכנית המקורית ה-AI Agent היה אמור לכתוב את מייל ההיכרות ללקוח. ב-5.12.2026 המשתמש החליט שמייל ההיכרות נבנה מתבנית קבועה, וה-AI ישמש לזיהוי לקוחות עם פוטנציאל גדול.
 **החלטה:** Workflow 05 מקבל את הלקוח החדש מ-Workflow 01 (בלי ש-01 מחכה לו). AI Agent עם מודל של OpenAI וחיפוש האינטרנט המובנה של OpenAI (Web Search) בודק אם לחברה יש פעילות בהיקף עולמי, ומחזיר JSON עם `isHot`, נימוק בעברית ועד 3 מקורות. רק כש-`isHot` הוא `true` נשלח מייל "נוסף ליד חם" לתיבת הפרויקט. מפתח OpenAI נפרד, שמוגדר רק בתוך n8n.
 **השלכות:** "ליד חם" הוא הערכה; חברות קטנות או עם שם נפוץ עלולות להיות מזוהות לא נכון, ולכן המייל כולל נימוק ומקורות, וההחלטה היא של המשתמש. כל לקוח חדש עולה קריאה אחת ל-OpenAI עם חיפוש. פרטי החברה (בלי טלפון ובלי מייל מלא) נשלחים ל-OpenAI (סעיף 16.6).
+
+### ADR-54: אירוע לקוח חדש גם אחרי תיקון ידני, פעם אחת לכל לקוח
+**הקשר:** בבדיקה באתר שבאוויר (12.12.2026) התברר שלקוח שנשמר כ-`Failed` (למשל בלי מייל) ותוקן בעריכה ל-`Success` לא קיבל מייל היכרות ובדיקת ליד חם, כי רק ההעלאה שלחה את `new-client`. המשתמש בחר שגם לקוח מתוקן יפעיל את n8n, אבל אף לקוח לא יפעיל אותו פעמיים.
+**החלטה:** עמודה חדשה `clients.new_client_event_sent_at`. `NewClientEvent` (ב-Module `automations`) "תופס" את הלקוח ב-`UPDATE ... WHERE processing_status = 'Success' AND new_client_event_sent_at IS NULL`, ושולח את `new-client` רק אם השורה עודכנה. כך שתי שמירות בו-זמניות לא שולחות פעמיים. הוא נקרא אחרי העלאה שנשמרת ב-`Success`, ואחרי כל עריכה שהתוצאה שלה `Success`. Migration `007` מסמן את כל לקוחות ה-`Success` הקיימים (`= date_added`), כדי שעריכה של לקוח ישן לא תשלח מייל; לקוחות `Failed` נשארים `NULL`.
+**השלכות:** הסימון נשמר לפני השליחה: אם n8n לא זמין באותו רגע, המייל של הלקוח הזה לא יישלח גם בעריכה הבאה (כמו בהעלאה, אין שליחה חוזרת, ADR-8). כשל בסימון עצמו לא מפיל את העלאה או העריכה; נרשם `n8n_claim_failed` ולא נשלח כלום. עריכה ששומרת לקוח ב-`Success` עלולה להתארך עד `N8N_TIMEOUT_MS` כש-n8n לא עונה, רק בפעם הראשונה. **סדר הפריסה:** Migration `007` חייב לרוץ על Production לפני שהקוד החדש עולה.

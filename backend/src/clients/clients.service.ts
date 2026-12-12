@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { ActivityLogService } from '../activity-log/activity-log.service';
+import { NewClientEvent } from '../automations/new-client-event.service';
 import { NO_ACTOR, type Actor } from '../common/request-actor';
 import { isEnglishText, isValidEmail, isValidPhone } from '../common/validation/contact';
 import { toClient, toClientFields, toClientListItem, toClientWrite } from './client.mapper';
@@ -78,6 +79,7 @@ export class ClientsService {
     private readonly status: ClientStatusService,
     private readonly duplicates: DuplicateDetectionService,
     private readonly activity: ActivityLogService,
+    private readonly newClientEvent: NewClientEvent,
   ) {
     this.logger.setContext(ClientsService.name);
   }
@@ -142,6 +144,10 @@ export class ClientsService {
       clientId: id,
       details,
     });
+    // A client fixed by hand gets the intro email and hot lead check too, once only (ADR-54)
+    if (updated.processing_status === 'Success') {
+      await this.newClientEvent.send(id, toClientFields(updated));
+    }
     return toClient(updated);
   }
 

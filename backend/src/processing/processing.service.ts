@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { ActivityLogService, type ActivityEntry } from '../activity-log/activity-log.service';
-import { N8nNotifier } from '../automations/n8n-notifier.service';
+import { NewClientEvent } from '../automations/new-client-event.service';
 import { NO_ACTOR, type Actor } from '../common/request-actor';
 import { toClientWrite } from '../clients/client.mapper';
 import { ClientStatusService } from '../clients/client-status.service';
@@ -54,7 +54,7 @@ export class ProcessingService {
     private readonly status: ClientStatusService,
     private readonly clients: ClientsRepository,
     private readonly activity: ActivityLogService,
-    private readonly n8n: N8nNotifier,
+    private readonly newClientEvent: NewClientEvent,
   ) {
     this.logger.setContext(ProcessingService.name);
   }
@@ -142,19 +142,8 @@ export class ProcessingService {
       },
     });
     if (clientStatus.processingStatus === 'Success') {
-      // Starts the new-client email and the hot lead check in n8n (Milestone 15)
-      await this.n8n.notify('new-client', {
-        clientId,
-        companyName: fields.companyName,
-        email: fields.email,
-        phone: fields.phone,
-        address: fields.address,
-        shipperName: fields.shipperName,
-        originCountry: fields.originCountry,
-        originPort: fields.originPort,
-        destinationPort: fields.destinationPort,
-        dateAdded: new Date().toISOString(),
-      });
+      // Starts the new-client email and the hot lead check in n8n (Milestone 15, ADR-54)
+      await this.newClientEvent.send(clientId, fields);
       return { result: 'created', processingStatus: 'Success', clientId };
     }
     return {

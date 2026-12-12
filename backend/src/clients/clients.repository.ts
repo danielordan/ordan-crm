@@ -222,6 +222,17 @@ export class ClientsRepository {
     return rows[0] ?? null;
   }
 
+  // Marks a Success client as sent to n8n. True only for the first caller, so each client sends
+  // the new-client event once, even with two saves at the same time (ADR-54)
+  async claimNewClientEvent(id: string): Promise<boolean> {
+    const { rowCount } = await this.pool.query(
+      `UPDATE clients SET new_client_event_sent_at = now()
+       WHERE id = $1 AND processing_status = 'Success' AND new_client_event_sent_at IS NULL`,
+      [id],
+    );
+    return rowCount === 1;
+  }
+
   // Returns the deleted client's company name for the activity log, or null when not found
   async delete(id: string): Promise<{ companyName: string | null } | null> {
     const { rows } = await this.pool.query<{ companyName: string | null }>(
