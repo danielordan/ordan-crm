@@ -10,6 +10,11 @@ export interface UserRecord {
   username: string | null;
 }
 
+export interface UpsertedUser extends UserRecord {
+  // True only when this call created the row (first Google sign-in)
+  isNew: boolean;
+}
+
 export interface PasswordUserRecord extends UserRecord {
   passwordHash: string;
 }
@@ -21,11 +26,12 @@ export class UsersRepository {
   constructor(@Inject(DATABASE_POOL) private readonly pool: Pool) {}
 
   // Atomic upsert by Google ID: concurrent first sign-ins cannot create duplicates
-  async upsertByGoogleId({ googleId, email, name }: GoogleSignInDto): Promise<UserRecord> {
-    const { rows } = await this.pool.query<UserRecord>(
+  async upsertByGoogleId({ googleId, email, name }: GoogleSignInDto): Promise<UpsertedUser> {
+    // xmax is 0 only for a row inserted by this statement, not for one updated on conflict
+    const { rows } = await this.pool.query<UpsertedUser>(
       `INSERT INTO users (google_id, email, name) VALUES ($1, $2, $3)
        ON CONFLICT (google_id) DO UPDATE SET email = EXCLUDED.email, name = EXCLUDED.name
-       RETURNING ${USER_COLUMNS}`,
+       RETURNING ${USER_COLUMNS}, (xmax = 0) AS "isNew"`,
       [googleId, email, name],
     );
     return rows[0];
@@ -40,6 +46,14 @@ export class UsersRepository {
       [username, passwordHash],
     );
     return rows[0] ?? null;
+  }
+
+  // Total number of users, so the new-user alert can say "user number N"
+  async count(): Promise<number> {
+    const { rows } = await this.pool.query<{ count: string }>(
+      'SELECT COUNT(*) AS count FROM users',
+    );
+    return Number(rows[0].count);
   }
 
   async findByUsername(username: string): Promise<PasswordUserRecord | null> {

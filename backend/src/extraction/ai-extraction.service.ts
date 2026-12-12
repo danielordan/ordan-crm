@@ -21,6 +21,8 @@ Rules:
 
 Consignee fields:
 - Use only the Consignee block (it may be labelled "Consigned To"). It ends where the next label starts.
+- The Consignee block is the text below the "Consignee" label, at the label's indentation. Text on the same line as the label but far to its right belongs to another column, not to the consignee.
+- The name of the company that issued the bill of lading (usually printed as a title or logo near "BILL OF LADING") is never the consignee.
 - Never take companyName, address, phone or email from the Shipper, Notify Party, Carrier, Delivery Agent or any other party. If such a value is missing from the Consignee block, return null for it, even if another party has one.
 - If the Notify Party says "same as consignee", that does not add any values.
 - If the consignee is "TO ORDER", "TO THE ORDER OF ..." or a bank, return null for companyName.

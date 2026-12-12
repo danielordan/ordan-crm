@@ -9,6 +9,10 @@ process.env.BACKEND_API_KEY = 'e2e-test-api-key-0123456789';
 process.env.OPENAI_API_KEY = 'e2e-test-openai-key';
 process.env.LOG_LEVEL = 'silent';
 process.env.NODE_ENV = 'test';
+// n8n points at a port where nothing listens, so every test also proves that an unreachable
+// n8n never breaks an upload or a sign-up (Milestone 15)
+process.env.N8N_WEBHOOK_BASE_URL = 'http://127.0.0.1:9';
+process.env.N8N_SHARED_SECRET = 'e2e-test-automations-key-0123456789';
 
 // Integration tests run against the Supabase Development project, inside a temporary schema
 // that test/db.ts creates and drops (ARCHITECTURE ADR-20). Only the database settings are

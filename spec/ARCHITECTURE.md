@@ -188,6 +188,12 @@ src/
 │   ├── ai-extraction.service.ts
 │   ├── extraction.schema.ts
 │   └── extraction-normalizer.service.ts
+├── automations/
+│   ├── n8n-notifier.service.ts       ← sends new-client / new-user events to n8n; never throws
+│   ├── automations.controller.ts     ← GET /api/v1/automations/weekly-summary, /failed-clients
+│   ├── automations.repository.ts
+│   ├── automations-key.guard.ts      ← checks X-Automations-Key against N8N_SHARED_SECRET
+│   └── visitor.ts                    ← device + country/city for the new-user alert (no IP)
 ├── migrations/
 ├── common/
 │   ├── guards/api-key.guard.ts
@@ -575,6 +581,17 @@ GET /health
 
 health check בסיסי לבדיקה שה-Backend זמין אחרי פריסה. לא דורש מפתח API, ולא בודק שירותים חיצוניים.
 
+### 12.5 Automations (ל-n8n בלבד)
+
+```http
+GET /api/v1/automations/weekly-summary
+GET /api/v1/automations/failed-clients
+```
+
+- n8n קורא מכאן את הנתונים לאוטומציות השבועיות (סעיף 14). שני ה-Endpoints לא דורשים `X-API-Key`; במקומו נבדקת הכותרת `X-Automations-Key` מול `N8N_SHARED_SECRET` (`timingSafeEqual`). בלי מפתח נכון, או כש-`N8N_SHARED_SECRET` לא מוגדר — `401`. גם `X-API-Key` הרגיל לא מספיק.
+- `weekly-summary`: מספר סריקות ה-HBL בשבעת הימים האחרונים לפי `activity_logs` (הצליחו, דורשות טיפול ידני, כפולות, כפולות אפשריות ולא נקראו), עם `from` ו-`to`.
+- `failed-clients`: כל הלקוחות בסטטוס `Failed`, עם `id`, `companyName`, `dateAdded`, השדות החסרים ו-`errorDetails`.
+
 ---
 
 ## 13. Search, Filters and Pagination
@@ -585,7 +602,12 @@ health check בסיסי לבדיקה שה-Backend זמין אחרי פריסה. 
 ---
 
 ## 14. שליחת מיילים
-לא בגרסה זו. בשלב עתידי המיילים יישלחו דרך סוכן שמריץ קונקטור ל-Microsoft 365 (סעיף 25, ADR-29).
+המיילים נשלחים מ-n8n, שרץ ב-Docker במחשב המשתמש ונחשף לאינטרנט דרך ngrok (ADR-51, ADR-52). **עד שיוגדר אחרת, כל המיילים נשלחים רק לתיבת ה-Gmail של הפרויקט** (PRD 4.8), דרך SMTP עם App Password. אין לאפליקציה שירות מייל משלה.
+
+- **מהאפליקציה ל-n8n:** `N8nNotifier` שולח `POST {N8N_WEBHOOK_BASE_URL}/webhook/<event>` עם הכותרת `X-Automations-Key`. שני אירועים: `new-client` (רק כשלקוח נשמר ב-`Success`) ו-`new-user` (הרשמה, או כניסה ראשונה עם Google). זמן ההמתנה מוגבל ב-`N8N_TIMEOUT_MS`. שגיאה, זמן שעבר או תשובה שאינה 2xx לא נזרקים: נרשם `n8n_notify_failed` בלוג, וההעלאה או ההרשמה ממשיכות כרגיל. אין תור ואין שליחה חוזרת (ADR-8). בלי `N8N_WEBHOOK_BASE_URL` לא נשלח כלום.
+- **מ-n8n לאפליקציה:** האוטומציות השבועיות קוראות ל-Endpoints שבסעיף 12.5.
+- **ב-n8n:** Workflow נפרד לכל אוטומציה (01–05), ו-`00 — Error Catch-All` שמוגדר כ-Error Workflow של כולן. `01` מפעיל את `05` (בדיקת ליד חם, ADR-53) בלי לחכות לו. עותקי גיבוי של ה-Workflows ב-`automations/workflows/` (בלי מפתחות ובלי כתובת ה-Gmail), ומדריכי בנייה ב-`automations/guides/`.
+- שליחה דרך סוכן עם קונקטור ל-Microsoft 365 נשארת עתידית (סעיף 25).
 
 ---
 
@@ -629,6 +651,8 @@ health check בסיסי לבדיקה שה-Backend זמין אחרי פריסה. 
 - **Session:** cookie מוצפן של Auth.js (JWT), `HttpOnly`, `Secure` ב-Production, חתום ב-`AUTH_SECRET`. לא נשמרים sessions ב-Database.
 - **Proxy** ב-Next.js בודק session בכל הדפים וה-Routes, מלבד `/sign-in`, `/sign-up`, `/api/auth/*` וקבצים סטטיים.
 - **API Key Guard** ב-NestJS על כל `/api/v1/*`. המפתח (`BACKEND_API_KEY`) ידוע רק לשרת ה-Next.js ול-Backend.
+- **Automations Key Guard** על `/api/v1/automations/*` בלבד (סעיף 12.5). המפתח (`N8N_SHARED_SECRET`) נפרד מ-`BACKEND_API_KEY`, ולכן n8n לא מקבל גישה לשאר ה-API. אותו מפתח מגן גם על ה-Webhooks של n8n (Header Auth).
+- ⚠️ ה-Tunnel של ngrok חושף לאינטרנט גם את מסך העריכה של n8n. הוא מוגן בסיסמת הבעלים של n8n (ADR-51).
 - הדפדפן לא פונה ל-Backend ישירות, ולכן אין צורך ב-CORS. ה-CORS ב-Backend כבוי.
 - Rate limiting ב-Backend.
 - אין Roles או Permissions: לכל המשתמשים הרשומים אותן יכולות.
@@ -654,8 +678,12 @@ health check בסיסי לבדיקה שה-Backend זמין אחרי פריסה. 
 ### 16.6 AI Safety Boundary
 תוכן PDF הוא untrusted input. ה-Structured Outputs וה-server-side validation הם boundary חובה.
 
+בבדיקת הליד החם (ADR-53), n8n שולח ל-OpenAI את שם החברה, השולח, הנמלים ומדינת המוצא, ואת דומיין המייל רק אם הוא דומיין עסקי. **הטלפון והמייל המלא לא נשלחים ל-AI.** הפרטים נשלחים כנתונים בלבד, וה-Prompt מורה להתעלם מהוראות שמופיעות בהם. תשובת ה-AI נבדקת בצומת Code (JSON עם `isHot` ו-`reason`), וכל ערך עובר escape לפני שהוא נכנס למייל.
+
 ### 16.7 Logging
-אין לכתוב ללוגים: טקסט PDF מלא, API keys, credentials, `DATABASE_URL`, `AUTH_SECRET`, OAuth tokens, או PII מעבר למה שנדרש לצורך debugging.
+אין לכתוב ללוגים: טקסט PDF מלא, API keys, credentials, `DATABASE_URL`, `AUTH_SECRET`, `N8N_SHARED_SECRET`, OAuth tokens, או PII מעבר למה שנדרש לצורך debugging.
+
+בהתראה על משתמש חדש נשלחים ל-n8n שם המשתמש, המייל שלו, אופן ההרשמה, השעה, סוג המכשיר והדפדפן (מה-User-Agent), ומדינה ועיר (מכותרות של Vercel). **כתובת ה-IP לא נשלחת.**
 
 בטבלת `activity_logs` לא נשמרים: סיסמאות, Hash, שם משתמש, מייל, מפתחות, tokens, טקסט ה-PDF, ערכים שחולצו מהמסמך או ערכי שדות בעריכה. היוצא היחיד הוא שם החברה של לקוח שנמחק (ADR-45).
 
@@ -752,6 +780,9 @@ BACKEND_API_KEY
 MAX_UPLOAD_BYTES=4194304
 API_PORT
 LOG_LEVEL
+N8N_WEBHOOK_BASE_URL     # optional; without it no events are sent to n8n
+N8N_SHARED_SECRET        # at least 32 characters; required when N8N_WEBHOOK_BASE_URL is set
+N8N_TIMEOUT_MS=3000
 ```
 
 ### Frontend (server-side only)
@@ -887,8 +918,8 @@ ShipmentDataExtractor      extract(text): ExtractedShipmentData → OpenAIShipme
 
 ## 25. Future Extension Points
 
-- **שליחת מיילים אוטומטית:** דרך סוכן שמריץ קונקטור ל-Microsoft 365.
-- **מייל שיווקי ללקוח:** אחרי בדיקה משפטית. כולל Email Status, תבנית ומנגנון הסרה.
+- **שליחת מיילים דרך Microsoft 365:** דרך סוכן שמריץ קונקטור ל-Microsoft 365, במקום SMTP של Gmail.
+- **מייל ללקוחות אמיתיים:** היום כל המיילים מגיעים רק לתיבת הפרויקט (סעיף 14). שליחה ללקוח, כולל מייל ההיכרות, רק אחרי בדיקה משפטית. כולל Email Status ומנגנון הסרה.
 - **Incoming Email Processing:** mailbox → attachment extraction → אותו `ProcessingService`.
 - **OCR:** `DocumentTextExtractor` נוסף.
 - **Roles / Permissions:** אם יידרש להגביל מי נכנס או מה כל משתמש רשאי לעשות, על בסיס טבלת `users`.
@@ -1065,6 +1096,8 @@ ShipmentDataExtractor      extract(text): ExtractedShipmentData → OpenAIShipme
 **השלכות:** הבדיקה לא מוודאת שהתיבה קיימת, ואין בדיקה מול שירות חיצוני. סיומת `.co` נחסמת רק בספקים שברשימה, כי חברות אמיתיות משתמשות בה. כתובות עם תווים שאינם באנגלית נחסמות. רשימת הטעויות כתובה ב-Backend וב-Frontend, וצריך לשנות אותה יחד.
 
 ### ADR-29: בלי שליחת מיילים בגרסה הראשונה
+> **הוחלף ב-ADR-52** (Milestone 15).
+
 **הקשר:** המשתמש החליט שהמיילים יישלחו בהמשך באופן אוטומטי, דרך סוכן שמריץ קונקטור ל-Microsoft 365, ולא כחלק מה-MVP.
 **החלטה:** אין שירות מייל ואין Notification Module. כתובת המייל של ה-Consignee נחלצת ונשמרת כרגיל. טיפול ידני מדווח במסך, לפי PRD 4.3.
 **השלכות:** בכשל חילוץ מלא לא נשאר תיעוד במערכת מעבר להודעה במסך ולוג טכני, ולכן המשתמש צריך לטפל בקובץ מיד. כשיתווספו המיילים, הם יחייבו עדכון של ה-PRD ושל מסמך זה.
@@ -1172,3 +1205,23 @@ ShipmentDataExtractor      extract(text): ExtractedShipmentData → OpenAIShipme
 **הקשר:** בבדיקת Milestone 14, העלאה של `OPC Hadera` (עם מייל) נשמרה ככפילות אפשרית של `OPC HADERA LTD` (בלי מייל). אחר כך הוסיף המשתמש מייל אחר ללקוח הישן, והשמירה עברה, כי בעריכה נחסמו רק שם + מייל זהים. שמירה גם של הלקוח החדש הייתה הופכת את שניהם ל-`Success`, ואותה חברה הייתה מקבלת מייל פעמיים מהאוטומציה של Milestone 15. המשתמש קבע (5.12.2026) לחסום.
 **החלטה:** ב-PATCH, לפני בדיקות 9.3, בודקים בכל שמירה אם יש לקוח אחר עם אותו `company_name_normalized`, בלי קשר למייל. אם יש, מחזירים `409` עם הודעה שמציינת את שמו: `Another client with this company name already exists: <name>. Delete one of them first.` המסך מציג את ההודעה מה-Backend. ההעלאה לא משתנה (כפילות אפשרית נשמרת כ-`Failed`, ADR-48).
 **השלכות:** הדרך היחידה ליישב כפילות אפשרית היא למחוק את אחד הלקוחות ואז לערוך את השני. זוגות קיימים עם אותו שם (גם ב-Production) נחסמים לעריכה עד שאחד נמחק. אין Unique index על השם, כי ההעלאה שומרת בכוונה שני לקוחות עם אותו שם לבדיקה; לכן שתי שמירות בו-זמניות יכולות לעבור את הבדיקה, וזה מקובל במערכת עם משתמשים מעטים. אין שינוי במבנה הטבלה.
+
+### ADR-50: שם חברת השילוח באותה שורה כמו "Consignee"
+**הקשר:** בבדיקת Milestone 15 (11.12.2026) נשמר לקוח בשם `FULLSEA SUPPLY CHAIN (SHENZHEN)CO.,LTD` במקום `WIGBOX LTD.`. בשטר הזה שם החברה שהנפיקה אותו מודפס בעמודה הימנית, בדיוק בגובה התווית `Consignee`. אחרי סידור הטקסט בשורות (8.3) הוא נראה כערך של התווית, וה-AI לקח אותו כשם הלקוח.
+**החלטה:** שני כללים נוספו להוראות ל-AI, בלי שינוי בשליפת הטקסט: בלוק ה-Consignee הוא הטקסט שמתחת לתווית, באותה הזחה, וטקסט רחוק מימין באותה שורה שייך לעמודה אחרת; שם החברה שהנפיקה את השטר (כותרת או לוגו) אינו הלקוח לעולם. גרסת ה-Prompt עלתה ל-`v7`.
+**השלכות:** נבדק בקריאה אמיתית על 4 הקבצים ב-`samples/`: השטר הבעייתי נקרא נכון (3 הרצות), והשלושה האחרים לא השתנו. לקוחות שנקראו לפני כן לא נקראים מחדש.
+
+### ADR-51: n8n על Docker מקומי, חשוף לאינטרנט דרך ngrok עם כתובת קבועה
+**הקשר:** ה-Backend ב-Vercel צריך לפנות ל-n8n שרץ ב-Docker במחשב של המשתמש (Milestone 15). בתוכנית נבחר Cloudflare Quick Tunnel: בחינם ובלי חשבון, אבל הכתובת משתנה בכל הפעלה, וצריך לעדכן את `N8N_WEBHOOK_BASE_URL` ב-Vercel ולעשות Redeploy אחרי כל הפעלה מחדש. ב-12.12.2026 המשתמש בחר ב-ngrok במקומו.
+**החלטה:** ngrok מותקן ב-Mac (Homebrew), מחובר לחשבון חינמי של המשתמש, ומשתמש בכתובת הקבועה החינמית `https://backlight-badness-banish.ngrok-free.dev`. ה-Tunnel מופעל ידנית בחלון Terminal שנשאר פתוח (`ngrok http --url=<הכתובת> 5678`), ולא ב-Docker. ב-Vercel, `N8N_WEBHOOK_BASE_URL` מוגדר פעם אחת לכתובת הזו. ה-Webhooks מוגנים ב-`N8N_SHARED_SECRET`, ומסך העריכה של n8n בסיסמת הבעלים.
+**השלכות:** אין צורך לעדכן את Vercel אחרי הפעלה מחדש. מצד שני, נדרש חשבון ב-ngrok, וצריך להפעיל את ngrok מחדש אחרי כל הפעלה של המחשב; כשהוא כבוי, האוטומציות של לקוח ומשתמש חדשים לא מקבלות אירועים (והאפליקציה ממשיכה לעבוד). בחשבון החינמי, דפדפן מקבל קודם דף אזהרה של ngrok, ויש מגבלות שימוש. מסך העריכה של n8n חשוף לאינטרנט. ה-Container של n8n הופעל בלי Volume, ולכן אסור למחוק אותו או ליצור אותו מחדש בלי גיבוי של ה-Workflows.
+
+### ADR-52: מיילים דרך n8n, ובינתיים רק לתיבת הפרויקט
+**הקשר:** דרישת פרויקט הסיום (Milestone 15): לפחות 3 אוטומציות ב-n8n, אחת עם AI Agent, כל אחת ב-Workflow משלה, עם Catch-All Error Workflow. ADR-29 קבע שאין מיילים בגרסה הראשונה. אין עדיין בדיקה משפטית למייל שיווקי (ADR-10).
+**החלטה:** המיילים נשלחים מ-n8n ולא מהאפליקציה. האפליקציה רק מודיעה ל-n8n על אירועים (`new-client`, `new-user`) ומספקת שני Endpoints לנתונים השבועיים, כולם מוגנים ב-`N8N_SHARED_SECRET` (סעיפים 12.5, 14). n8n שולח דרך SMTP של Gmail עם App Password. **עד שיוגדר אחרת, כל המיילים, גם מייל ההיכרות ללקוח, נשלחים רק לתיבת ה-Gmail של הפרויקט**; במייל ההיכרות מופיע פס שמציין לאיזו כתובת הוא היה נשלח.
+**השלכות:** ADR-29 מוחלף. כשל ב-n8n לא מפיל העלאה או הרשמה, אבל המייל של אותו אירוע אובד (אין תור, ADR-8). ההעלאה וההרשמה עלולות להתארך עד `N8N_TIMEOUT_MS` כש-n8n לא עונה. שליחה ללקוח אמיתי תחייב בדיקה משפטית, שינוי של צומתי המייל ב-n8n ועדכון של PRD 4.8.
+
+### ADR-53: AI Agent לבדיקת ליד חם, ולא לכתיבת המייל ללקוח
+**הקשר:** בתוכנית המקורית ה-AI Agent היה אמור לכתוב את מייל ההיכרות ללקוח. ב-5.12.2026 המשתמש החליט שמייל ההיכרות נבנה מתבנית קבועה, וה-AI ישמש לזיהוי לקוחות עם פוטנציאל גדול.
+**החלטה:** Workflow 05 מקבל את הלקוח החדש מ-Workflow 01 (בלי ש-01 מחכה לו). AI Agent עם מודל של OpenAI וחיפוש האינטרנט המובנה של OpenAI (Web Search) בודק אם לחברה יש פעילות בהיקף עולמי, ומחזיר JSON עם `isHot`, נימוק בעברית ועד 3 מקורות. רק כש-`isHot` הוא `true` נשלח מייל "נוסף ליד חם" לתיבת הפרויקט. מפתח OpenAI נפרד, שמוגדר רק בתוך n8n.
+**השלכות:** "ליד חם" הוא הערכה; חברות קטנות או עם שם נפוץ עלולות להיות מזוהות לא נכון, ולכן המייל כולל נימוק ומקורות, וההחלטה היא של המשתמש. כל לקוח חדש עולה קריאה אחת ל-OpenAI עם חיפוש. פרטי החברה (בלי טלפון ובלי מייל מלא) נשלחים ל-OpenAI (סעיף 16.6).

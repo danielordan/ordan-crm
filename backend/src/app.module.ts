@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ActivityLogModule } from './activity-log/activity-log.module';
+import { AutomationsModule } from './automations/automations.module';
 import { ClientsModule } from './clients/clients.module';
 import { AppConfigModule } from './common/config/app-config.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -23,6 +24,7 @@ export const RATE_LIMIT = { ttl: 60_000, limit: 300 };
     ThrottlerModule.forRoot([RATE_LIMIT]),
     DatabaseModule,
     ActivityLogModule,
+    AutomationsModule,
     UsersModule,
     ClientsModule,
     DocumentsModule,

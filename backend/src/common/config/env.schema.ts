@@ -21,15 +21,26 @@ export const envSchema = z.object({
     .default('public'),
   OPENAI_API_KEY: z.string().trim().min(1, 'is required'),
   OPENAI_MODEL: z.string().trim().min(1).default('gpt-5.4-mini'),
-  OPENAI_EXTRACTION_PROMPT_VERSION: z.string().trim().min(1).default('v6'),
+  OPENAI_EXTRACTION_PROMPT_VERSION: z.string().trim().min(1).default('v7'),
+  // n8n automations (Milestone 15). Not set = nothing is sent to n8n.
+  N8N_WEBHOOK_BASE_URL: z.url().optional(),
+  // Shared with n8n in both directions; separate from BACKEND_API_KEY
+  N8N_SHARED_SECRET: z.string().trim().min(32, 'must be at least 32 characters').optional(),
+  N8N_TIMEOUT_MS: z.coerce.number().int().positive().default(3000),
 });
 
 export type Env = z.infer<typeof envSchema>;
 
+// Rules that involve more than one variable
+const checkedEnvSchema = envSchema.refine(
+  (env) => !env.N8N_WEBHOOK_BASE_URL || env.N8N_SHARED_SECRET,
+  { message: 'is required when N8N_WEBHOOK_BASE_URL is set', path: ['N8N_SHARED_SECRET'] },
+);
+
 export function validateEnv(raw: Record<string, unknown>): Env {
   // Treat empty values from .env (e.g. "OPENAI_API_KEY=") as not set
   const cleaned = Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== ''));
-  const result = envSchema.safeParse(cleaned);
+  const result = checkedEnvSchema.safeParse(cleaned);
   if (!result.success) {
     // Report variable names only, never their values
     const problems = result.error.issues

@@ -36,6 +36,8 @@ The browser only talks to the frontend. Users sign in with a username and passwo
    | `frontend/.env` | `AUTH_SECRET`              | A random string (see below)                                    |
    | `frontend/.env` | `AUTH_GOOGLE_ID`           | Google Cloud → Google Auth Platform → Clients → Client ID      |
    | `frontend/.env` | `AUTH_GOOGLE_SECRET`       | Same OAuth client → Client secret                              |
+   | `backend/.env`  | `N8N_WEBHOOK_BASE_URL`     | Optional. `http://localhost:5678` to send events to local n8n  |
+   | `backend/.env`  | `N8N_SHARED_SECRET`        | Required with the line above: a random string (see below)      |
 
    To generate a random key, run this and copy the output:
 
@@ -79,22 +81,90 @@ npm run lint          # ESLint for both apps
 npm run format:check  # Prettier check (npm run format to fix)
 ```
 
+## Automations (n8n)
+
+Five automations and one error workflow run in [n8n](https://n8n.io) on Docker on the user's Mac (Milestone 15). Only n8n uses Docker; the app itself does not. All emails go to the project's Gmail only.
+
+| Workflow                   | Started by                                      |
+| -------------------------- | ----------------------------------------------- |
+| `00 — Error Catch-All`     | Any failure in 01–05 (real runs only)           |
+| `01 — New client email`    | The backend, when a client is saved as Success  |
+| `02 — Weekly status`       | Schedule: Sunday 09:00, Israel time             |
+| `03 — Weekly fix reminder` | Schedule: Sunday 09:00, Israel time             |
+| `04 — New user alert`      | The backend, on sign-up or first Google sign-in |
+| `05 — Hot lead check`      | Workflow 01, without waiting for it (AI Agent)  |
+
+Step-by-step build guides for each workflow are in [`automations/guides/`](automations/guides/), and the code of each Code node is in [`automations/n8n-snippets/`](automations/n8n-snippets/).
+
+### Start (after every restart of the computer)
+
+1. Open **Docker Desktop**, then start n8n (the container is named `n8n`):
+
+   ```bash
+   docker start n8n
+   ```
+
+2. Open <http://localhost:5678> and check that n8n loads.
+3. In a **new** Terminal window, open the tunnel and leave the window open:
+
+   ```bash
+   ngrok http --url=backlight-badness-banish.ngrok-free.dev 5678
+   ```
+
+   The window must show `Session Status online`. The address is fixed, so nothing needs to change in Vercel.
+
+4. Check <https://backlight-badness-banish.ngrok-free.dev>. The free ngrok plan first shows a warning page (click **Visit Site**), then the n8n sign-in page.
+
+Weekly emails (02, 03) are sent only if the computer and n8n are on at Sunday 09:00; otherwise run them by hand in n8n. When n8n or ngrok is off, the app keeps working, but no new-client or new-user emails are sent, not even later. The backend logs `n8n_notify_failed`.
+
+To stop: `Ctrl+C` in the ngrok window, then `docker stop n8n`.
+
+### Important: back up before changing the container
+
+The `n8n` container was started without a Docker volume, so the workflows and credentials live **only inside it**. Never delete or re-create the container without a backup first.
+
+### Back up the workflows
+
+The files in [`automations/workflows/`](automations/workflows/) are backup copies only; n8n does not read them. To refresh them after a change in n8n:
+
+```bash
+docker exec n8n sh -c 'rm -rf /tmp/wf && mkdir -p /tmp/wf && n8n export:workflow --all --separate --pretty --output=/tmp/wf/'
+docker cp n8n:/tmp/wf/. /tmp/n8n-export/
+```
+
+Then copy each workflow to its numbered file name in `automations/workflows/`, and replace the Gmail address with `YOUR_GMAIL` before committing. `npm test` fails if a file has a Gmail address, an API key or the ngrok address. Credentials (Gmail SMTP, Header Auth, OpenAI) are never exported, only their names.
+
+### Restore from the backup
+
+1. Copy the files into the container and import them:
+
+   ```bash
+   docker cp automations/workflows/. n8n:/tmp/restore/
+   docker exec n8n n8n import:workflow --separate --input=/tmp/restore/
+   ```
+
+2. In n8n, create the credentials again with the same names (`SMTP account`, `Header Auth account`, `OpenAI - Ordan hot lead`) and select them in each node.
+3. Replace `YOUR_GMAIL` with the project's Gmail address in the email nodes (From and To).
+4. Save and **Publish** every workflow.
+
 ## Production deployment
 
-Production runs on two Vercel projects connected to this GitHub repository. Every push to `main` deploys automatically, and Vercel skips a project whose code did not change. There is no Docker and no GitHub Actions.
+Production runs on two Vercel projects connected to this GitHub repository. Every push to `main` deploys automatically, and Vercel skips a project whose code did not change. The app uses no Docker and no GitHub Actions (only the local n8n runs on Docker, see Automations).
 
 Production settings live only in Vercel, with the secret values stored as Secret and limited to the Production environment. They are never stored in this repository or in a local file. Preview deployments get none of them.
 
 ### Backend project (Root Directory: `backend`)
 
-| Variable            | Value                                  |
-| ------------------- | -------------------------------------- |
-| `DATABASE_URL`      | Supabase `ordan-prod` → Session pooler |
-| `BACKEND_API_KEY`   | New random key, different from local   |
-| `OPENAI_API_KEY`    | OpenAI key for Production              |
-| `MAX_UPLOAD_BYTES`  | `4194304`                              |
-| `OPENAI_TIMEOUT_MS` | `60000`                                |
-| `LOG_LEVEL`         | `info`                                 |
+| Variable               | Value                                                             |
+| ---------------------- | ----------------------------------------------------------------- |
+| `DATABASE_URL`         | Supabase `ordan-prod` → Session pooler                            |
+| `BACKEND_API_KEY`      | New random key, different from local                              |
+| `OPENAI_API_KEY`       | OpenAI key for Production                                         |
+| `MAX_UPLOAD_BYTES`     | `4194304`                                                         |
+| `OPENAI_TIMEOUT_MS`    | `60000`                                                           |
+| `LOG_LEVEL`            | `info`                                                            |
+| `N8N_WEBHOOK_BASE_URL` | `https://backlight-badness-banish.ngrok-free.dev` (no `/webhook`) |
+| `N8N_SHARED_SECRET`    | The same random string as in the n8n Header Auth credential       |
 
 Do not set `DATABASE_DEV_PROJECT_REF` or `API_PORT`. Set the Function region to the one closest to `ordan-prod`.
 

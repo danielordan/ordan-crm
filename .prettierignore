@@ -6,3 +6,7 @@ package-lock.json
 spec
 CLAUDE.md
 *.png
+
+# Email template kept as designed, and workflows exported from n8n as-is (Milestone 15)
+automations/templates/
+automations/workflows/

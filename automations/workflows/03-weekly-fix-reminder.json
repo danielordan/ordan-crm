@@ -1,0 +1,180 @@
+{
+  "updatedAt": "2026-12-09T19:48:06.018Z",
+  "createdAt": "2026-12-09T19:42:53.576Z",
+  "id": "FpYM1ZVftAGHyJdo",
+  "name": "03 — Weekly fix reminder",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 11
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -432,
+        -16
+      ],
+      "id": "39ea34af-5d3e-4b5a-ab17-e84f26977a3f",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:4000/api/v1/automations/failed-clients",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -208,
+        -16
+      ],
+      "id": "130b6cae-a875-483d-9086-738da3244cdf",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mcroz4hqvCvLkco5",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node for workflow \"03 — Weekly fix reminder\".\n// Paste this whole file into the Code node (mode: Run Once for All Items, language: JavaScript).\n// Input: the response of GET /api/v1/automations/failed-clients ({ items: [...] }).\n\n// The app's address, used for the \"edit client\" links.\n// Local testing: http://localhost:3000 — change to the live site's address when going to production.\nconst APP_URL = 'http://localhost:3000';\n\n// Client details come from a PDF (untrusted input), so escape them before they go into HTML\nfunction escapeHtml(value) {\n  return String(value ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n}\n\nconst clients = $input.first().json.items;\nif (!Array.isArray(clients)) {\n  throw new Error('התשובה מהאפליקציה לא תקינה: חסרה רשימת הלקוחות');\n}\n\nconst rows = clients\n  .map((client) => {\n    const name = client.companyName ? escapeHtml(client.companyName) : 'NOT Available';\n    const reason = client.missingFields?.length\n      ? 'חסר: ' + client.missingFields.map(escapeHtml).join(', ')\n      : escapeHtml(client.errorDetails || 'לא ידוע');\n    const date = DateTime.fromISO(client.dateAdded)\n      .setZone('Asia/Jerusalem')\n      .toFormat('dd/MM/yyyy');\n    const link = APP_URL + '/clients/' + encodeURIComponent(client.id) + '?edit=true';\n    return (\n      '<tr>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;font-weight:bold;\" dir=\"auto\">' +\n      name +\n      '</td>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;color:#5a6773;\" dir=\"auto\">' +\n      reason +\n      '</td>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;color:#5a6773;\">' +\n      date +\n      '</td>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;\"><a href=\"' +\n      link +\n      '\" style=\"color:#123d68;\">עריכת לקוח</a></td>' +\n      '</tr>'\n    );\n  })\n  .join('');\n\nconst body = clients.length\n  ? '<table style=\"border-collapse:collapse;width:100%;\">' +\n    '<tr style=\"background:#f6f9fc;text-align:right;\">' +\n    '<th style=\"padding:8px;\">חברה</th><th style=\"padding:8px;\">מה חסר</th>' +\n    '<th style=\"padding:8px;\">נוסף ב-</th><th style=\"padding:8px;\"></th></tr>' +\n    rows +\n    '</table>'\n  : '<p>כל הלקוחות מלאים. אין מה לתקן השבוע. ✅</p>';\n\nconst html =\n  '<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.7;\">' +\n  '<h2 style=\"color:#0b2a4a;\">לקוחות שממתינים להשלמה</h2>' +\n  body +\n  '<p style=\"color:#9aa6b2;font-size:12px;\">נשלח אוטומטית ממערכת הלידים של Ordan Cargo</p>' +\n  '</div>';\n\nconst subject = clients.length\n  ? clients.length + ' לקוחות ממתינים להשלמה'\n  : 'אין לקוחות שממתינים להשלמה';\n\nreturn [{ json: { subject, html, count: clients.length } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        0
+      ],
+      "id": "9026b734-501e-4cee-8b82-ae9987d3e5e6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_GMAIL",
+        "toEmail": "YOUR_GMAIL",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        -16
+      ],
+      "id": "4ec73301-b698-4fc5-9ffa-e360db1497ed",
+      "name": "Send an Email",
+      "webhookId": "c59f5423-4b50-4ea4-b109-f32db12bd708",
+      "credentials": {
+        "smtp": {
+          "id": "yqrpq0EQRDenAi4V",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "xFy8NE3DeBdYvCSN",
+    "timezone": "Asia/Jerusalem",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": [
+        null
+      ],
+      "recurrenceRuleSignatures": [
+        null
+      ]
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "e105c22f-6592-49a7-b72a-2b43e8965803",
+  "activeVersionId": "e105c22f-6592-49a7-b72a-2b43e8965803",
+  "versionCounter": 17,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-09T19:42:53.579Z",
+      "createdAt": "2026-12-09T19:42:53.579Z",
+      "role": "workflow:owner",
+      "workflowId": "FpYM1ZVftAGHyJdo",
+      "projectId": "uCUfBXci09rnmnvH",
+      "project": {
+        "updatedAt": "2026-12-02T16:09:18.168Z",
+        "createdAt": "2026-12-02T16:06:02.672Z",
+        "id": "uCUfBXci09rnmnvH",
+        "name": "daniel ordan <YOUR_GMAIL>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "c90f82f2-595f-443a-9565-f90b9d28c7ce"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version e105c22f",
+    "description": ""
+  }
+}

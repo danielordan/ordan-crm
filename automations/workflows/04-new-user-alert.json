@@ -1,0 +1,182 @@
+{
+  "updatedAt": "2026-12-08T20:19:34.945Z",
+  "createdAt": "2026-12-08T19:38:38.552Z",
+  "id": "OT5m8rnwPlXxTVFA",
+  "name": "04 — New user alert",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-user",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ed52c03c-6cfe-478a-ad7b-a84633f27821",
+      "name": "Webhook",
+      "webhookId": "905d0ba9-9cba-4435-998b-f22aad8197d3",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mcroz4hqvCvLkco5",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_GMAIL",
+        "toEmail": "YOUR_GMAIL",
+        "subject": "=משתמש חדש: {{ $json.body.displayName || 'ללא שם' }}",
+        "html": "=<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.8;\">\n<h2 style=\"color:#0b2a4a;\">משתמש חדש במערכת</h2>\n<p><strong>{{ $json.body.displayName || 'ללא שם' }}</strong> נרשם/ה למערכת {{ $json.body.method === 'google' ? 'עם Google' : 'עם שם משתמש וסיסמה' }}.</p>\n<table style=\"border-collapse:collapse;\">\n<tr><td style=\"padding:4px 0;color:#6b7885;\">זמן:</td><td style=\"padding:4px 12px;\">{{ DateTime.fromISO($json.body.registeredAt).setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy HH:mm') }}</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">מייל:</td><td style=\"padding:4px 12px;\" dir=\"ltr\">{{ $json.body.email || 'אין (הרשמה עם שם משתמש)' }}</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">מספר משתמש:</td><td style=\"padding:4px 12px;\">{{ $json.body.userNumber ?? 'לא ידוע' }}</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">מכשיר:</td><td style=\"padding:4px 12px;\" dir=\"ltr\">{{ $json.body.device || 'לא ידוע' }}</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">מיקום:</td><td style=\"padding:4px 12px;\">{{ $json.body.location || 'לא ידוע' }}</td></tr>\n</table>\n<p style=\"color:#9aa6b2;font-size:12px;\">נשלח אוטומטית ממערכת הלידים של Ordan Cargo</p>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "id": "239dbb95-9e78-40e6-a63c-933f0eb6e260",
+      "name": "Send an Email",
+      "webhookId": "bf9433b6-8fef-4856-9f06-e27901d262d5",
+      "credentials": {
+        "smtp": {
+          "id": "yqrpq0EQRDenAi4V",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ca496b7b-41b8-453f-85fe-e2d351434f5a",
+              "leftValue": "={{ $json.body.userId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "5ce26908-970c-4662-b93b-a9c3bec5b631",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "errorMessage": "ההודעה שהגיעה מהאפליקציה לא תקינה: חסר מזהה משתמש (userId)"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        496,
+        208
+      ],
+      "id": "9709767e-3b4a-4fec-8879-7427f847792b",
+      "name": "Stop and Error"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "xFy8NE3DeBdYvCSN",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "19aa233e-5c44-4e4d-9450-1390a4a259c5",
+  "activeVersionId": "19aa233e-5c44-4e4d-9450-1390a4a259c5",
+  "versionCounter": 25,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-08T19:38:38.555Z",
+      "createdAt": "2026-12-08T19:38:38.555Z",
+      "role": "workflow:owner",
+      "workflowId": "OT5m8rnwPlXxTVFA",
+      "projectId": "uCUfBXci09rnmnvH",
+      "project": {
+        "updatedAt": "2026-12-02T16:09:18.168Z",
+        "createdAt": "2026-12-02T16:06:02.672Z",
+        "id": "uCUfBXci09rnmnvH",
+        "name": "daniel ordan <YOUR_GMAIL>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "c90f82f2-595f-443a-9565-f90b9d28c7ce"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 19aa233e",
+    "description": ""
+  }
+}

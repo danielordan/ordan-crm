@@ -1,0 +1,310 @@
+{
+  "updatedAt": "2026-12-11T21:17:19.720Z",
+  "createdAt": "2026-12-08T20:30:32.479Z",
+  "id": "gvlrHzjoIEjRGrML",
+  "name": "01 — New client email",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-client",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -480,
+        -48
+      ],
+      "id": "a50e8baa-5cff-463c-bcdd-00f6838eab93",
+      "name": "Webhook",
+      "webhookId": "b69df1f2-0594-4dde-838f-dc5af4b3bb74",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mcroz4hqvCvLkco5",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "04da1e77-4db7-462a-a550-ac434c99588d",
+              "leftValue": "={{ $json.body.clientId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "677e3c8b-649b-4d0a-b220-6fe56e67942a",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -224,
+        -32
+      ],
+      "id": "a9aa71e5-966e-4a0f-8647-b2f05f023f00",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "errorMessage": "ההודעה שהגיעה מהאפליקציה לא תקינה: חסר מזהה לקוח או מייל"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        128
+      ],
+      "id": "b0215cf8-f127-4f00-905c-f14934828906",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node for workflow \"01 — New client email\".\n// Paste this whole file into the Code node (mode: Run Once for All Items, language: JavaScript).\n// The template below is a copy of automations/templates/client-intro-email.html.\n\nconst TEMPLATE = `<!DOCTYPE html>\n<html lang=\"he\" dir=\"rtl\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\">\n  <title>אורדן קרגו בע\"מ</title>\n  <style>\n    @media only screen and (max-width: 620px) {\n      .container { width: 100% !important; }\n      .px { padding-left: 20px !important; padding-right: 20px !important; }\n      .col { display: block !important; width: 100% !important; }\n      .hero-title { font-size: 26px !important; }\n    }\n  </style>\n</head>\n<body style=\"margin:0; padding:0; background-color:#eef2f6; direction:rtl;\">\n  {{TEST_BANNER}}\n\n  <!-- Preheader (shows in inbox preview) -->\n  <div style=\"display:none; max-height:0; overflow:hidden; font-size:1px; line-height:1px; color:#eef2f6;\">\n    אורדן קרגו – שילוח בינלאומי בים ובאוויר, מהמפעל ועד הדלת. נשמח להכיר.\n  </div>\n\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#eef2f6;\">\n    <tr>\n      <td align=\"center\" style=\"padding:30px 10px;\">\n\n        <table role=\"presentation\" class=\"container\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:600px; max-width:600px; background-color:#ffffff; border-radius:14px; overflow:hidden; font-family:Arial, 'Segoe UI', Helvetica, sans-serif;\">\n\n          <!-- Header -->\n          <tr>\n            <td class=\"px\" style=\"background-color:#0b2a4a; padding:22px 36px;\" align=\"right\">\n              <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n                <tr>\n                  <td align=\"right\" style=\"font-size:22px; font-weight:bold; color:#ffffff; letter-spacing:0.5px;\">\n                    אורדן קרגו <span style=\"color:#f5a623;\">בע\"מ</span>\n                  </td>\n                  <td align=\"left\" style=\"font-size:13px; color:#9fb6cc;\">\n                    Ordan Cargo\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Hero -->\n          <tr>\n            <td class=\"px\" style=\"background-color:#123d68; background-image:linear-gradient(135deg,#123d68 0%,#0b2a4a 100%); padding:44px 36px 40px;\" align=\"right\">\n              <p style=\"margin:0 0 10px; font-size:13px; color:#f5a623; font-weight:bold; letter-spacing:1px;\">שילוח בינלאומי · לוגיסטיקה · שחרור מהמכס</p>\n              <h1 class=\"hero-title\" style=\"margin:0 0 14px; font-size:30px; line-height:1.3; color:#ffffff; font-weight:bold;\">\n                המשלוח שלכם בידיים טובות,<br>מכל נמל בעולם ועד הדלת.\n              </h1>\n              <p style=\"margin:0; font-size:16px; line-height:1.7; color:#d4e1ee;\">\n                אנחנו מטפלים בכל שלבי השילוח, כדי שאתם תוכלו להתמקד בעסק.\n              </p>\n            </td>\n          </tr>\n\n          <!-- Intro -->\n          <tr>\n            <td class=\"px\" style=\"padding:36px 36px 10px;\" align=\"right\">\n              <p style=\"margin:0 0 14px; font-size:17px; color:#0b2a4a; font-weight:bold;\">שלום {{CLIENT_NAME}},</p>\n              <p style=\"margin:0 0 14px; font-size:15px; line-height:1.8; color:#3d4a57;\">\n                אורדן קרגו בע\"מ מתמחה בשילוח בינלאומי של מטענים ביבוא וביצוא. אנחנו מלווים יבואנים ויצואנים לאורך כל הדרך, מהאיסוף אצל הספק, דרך ההובלה הימית או האווירית ועד שחרור הסחורה ומסירתה אצלכם.\n              </p>\n              <p style=\"margin:0; font-size:15px; line-height:1.8; color:#3d4a57;\">\n                אצלנו תקבלו מענה מהיר ועדכונים שוטפים בכל שלב.\n              </p>\n            </td>\n          </tr>\n\n          <!-- Services -->\n          <tr>\n            <td class=\"px\" style=\"padding:26px 36px 6px;\" align=\"right\">\n              <h2 style=\"margin:0 0 18px; font-size:20px; color:#0b2a4a;\">השירותים שלנו</h2>\n            </td>\n          </tr>\n          <tr>\n            <td class=\"px\" style=\"padding:0 26px;\">\n              <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n                <tr>\n                  <td class=\"col\" width=\"50%\" valign=\"top\" style=\"padding:0 10px 18px;\">\n                    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f6f9fc; border-radius:10px; border-right:4px solid #f5a623;\">\n                      <tr><td style=\"padding:18px 18px;\" align=\"right\">\n                        <p style=\"margin:0 0 6px; font-size:22px;\">🚢</p>\n                        <p style=\"margin:0 0 6px; font-size:16px; font-weight:bold; color:#0b2a4a;\">הובלה ימית</p>\n                        <p style=\"margin:0; font-size:14px; line-height:1.6; color:#5a6773;\">מכולות מלאות (FCL) ומשלוחים חלקיים (LCL) מכל העולם.</p>\n                      </td></tr>\n                    </table>\n                  </td>\n                  <td class=\"col\" width=\"50%\" valign=\"top\" style=\"padding:0 10px 18px;\">\n                    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f6f9fc; border-radius:10px; border-right:4px solid #f5a623;\">\n                      <tr><td style=\"padding:18px 18px;\" align=\"right\">\n                        <p style=\"margin:0 0 6px; font-size:22px;\">✈️</p>\n                        <p style=\"margin:0 0 6px; font-size:16px; font-weight:bold; color:#0b2a4a;\">הובלה אווירית</p>\n                        <p style=\"margin:0; font-size:14px; line-height:1.6; color:#5a6773;\">פתרון מהיר למשלוחים דחופים ולסחורה רגישה.</p>\n                      </td></tr>\n                    </table>\n                  </td>\n                </tr>\n                <tr>\n                  <td class=\"col\" width=\"50%\" valign=\"top\" style=\"padding:0 10px 18px;\">\n                    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f6f9fc; border-radius:10px; border-right:4px solid #f5a623;\">\n                      <tr><td style=\"padding:18px 18px;\" align=\"right\">\n                        <p style=\"margin:0 0 6px; font-size:22px;\">📋</p>\n                        <p style=\"margin:0 0 6px; font-size:16px; font-weight:bold; color:#0b2a4a;\">שחרור מהמכס</p>\n                        <p style=\"margin:0; font-size:14px; line-height:1.6; color:#5a6773;\">תיאום מלא מול עמילות המכס, כולל מסמכים ואישורים.</p>\n                      </td></tr>\n                    </table>\n                  </td>\n                  <td class=\"col\" width=\"50%\" valign=\"top\" style=\"padding:0 10px 18px;\">\n                    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f6f9fc; border-radius:10px; border-right:4px solid #f5a623;\">\n                      <tr><td style=\"padding:18px 18px;\" align=\"right\">\n                        <p style=\"margin:0 0 6px; font-size:22px;\">🚚</p>\n                        <p style=\"margin:0 0 6px; font-size:16px; font-weight:bold; color:#0b2a4a;\">Door to Door</p>\n                        <p style=\"margin:0; font-size:14px; line-height:1.6; color:#5a6773;\">מהמחסן של הספק ועד המחסן שלכם, כולל הובלה יבשתית.</p>\n                      </td></tr>\n                    </table>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Why us -->\n          <tr>\n            <td class=\"px\" style=\"padding:14px 36px 34px;\" align=\"right\">\n              <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#0b2a4a; border-radius:12px;\">\n                <tr>\n                  <td style=\"padding:26px 26px;\" align=\"right\">\n                    <p style=\"margin:0 0 16px; font-size:18px; font-weight:bold; color:#ffffff;\">למה לעבוד איתנו?</p>\n                    <p style=\"margin:0 0 10px; font-size:15px; line-height:1.6; color:#d4e1ee;\"><span style=\"color:#f5a623; font-weight:bold;\">✓</span>&nbsp; הצעות מחיר מהירות ושקופות, בלי הפתעות</p>\n                    <p style=\"margin:0 0 10px; font-size:15px; line-height:1.6; color:#d4e1ee;\"><span style=\"color:#f5a623; font-weight:bold;\">✓</span>&nbsp; מעקב ועדכונים שוטפים על כל משלוח</p>\n                    <p style=\"margin:0 0 10px; font-size:15px; line-height:1.6; color:#d4e1ee;\"><span style=\"color:#f5a623; font-weight:bold;\">✓</span>&nbsp; רשת סוכנים בנמלים המרכזיים בעולם</p>\n                    <p style=\"margin:0; font-size:15px; line-height:1.6; color:#d4e1ee;\"><span style=\"color:#f5a623; font-weight:bold;\">✓</span>&nbsp; יחס אישי וחם עבור כל משלוח, קטן או גדול</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- CTA -->\n          <tr>\n            <td class=\"px\" style=\"padding:0 36px 38px;\" align=\"center\">\n              <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#fff7e8; border:1px solid #f5d79e; border-radius:12px;\">\n                <tr>\n                  <td style=\"padding:24px 24px;\" align=\"center\">\n                    <p style=\"margin:0 0 8px; font-size:22px;\">✉️</p>\n                    <p style=\"margin:0 0 8px; font-size:17px; font-weight:bold; color:#0b2a4a;\">\n                      רוצים לפנות אלינו? פשוט השיבו למייל זה.\n                    </p>\n                    <p style=\"margin:0; font-size:15px; line-height:1.7; color:#3d4a57;\">\n                      יש לכם משלוח בדרך או בתכנון? כתבו לנו את הפרטים בתשובה למייל, ונחזור אליכם בהקדם.\n                    </p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Signature -->\n          <tr>\n            <td class=\"px\" style=\"padding:0 36px 32px;\" align=\"right\">\n              <p style=\"margin:0; font-size:15px; line-height:1.7; color:#3d4a57;\">\n                בברכה,<br>\n                <strong style=\"color:#0b2a4a;\">צוות אורדן קרגו בע\"מ</strong>\n              </p>\n            </td>\n          </tr>\n\n          <!-- Footer -->\n          <tr>\n            <td class=\"px\" style=\"background-color:#f6f9fc; border-top:1px solid #e1e8ef; padding:24px 36px;\" align=\"center\">\n              <p style=\"margin:0 0 6px; font-size:14px; font-weight:bold; color:#0b2a4a;\">אורדן קרגו בע\"מ</p>\n              <p style=\"margin:0 0 12px; font-size:13px; line-height:1.7; color:#6b7885;\">לפרטים נוספים, השיבו למייל זה.</p>\n              <p style=\"margin:0; font-size:11px; color:#9aa6b2;\">\n                קיבלתם מייל זה כי אתם לקוחות או אנשי קשר של אורדן קרגו.\n              </p>\n            </td>\n          </tr>\n\n        </table>\n\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n`;\n\n// Client details come from a PDF (untrusted input), so escape them before they go into HTML\nfunction escapeHtml(value) {\n  return String(value ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n}\n\nreturn $input.all().map((item) => {\n  const client = item.json.body || {};\n  const name = client.companyName ? escapeHtml(client.companyName) : 'לקוח יקר';\n\n  // Test mode: the email goes to the project inbox, with a banner showing the real recipient\n  const banner =\n    '<div dir=\"rtl\" style=\"background:#fff3b0;border-bottom:2px solid #e0b100;padding:12px 16px;' +\n    'font-family:Arial,sans-serif;font-size:14px;color:#5c4a00;text-align:center;\">' +\n    'מצב בדיקה — המייל הזה היה נשלח אל: <strong dir=\"ltr\">' +\n    escapeHtml(client.email) +\n    '</strong></div>';\n\n  const html = TEMPLATE.replace('{{TEST_BANNER}}', banner).replace('{{CLIENT_NAME}}', name);\n\n  return {\n    json: {\n      subject: 'Ordan Cargo — שמחים להכיר',\n      html,\n      client,\n    },\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -128
+      ],
+      "id": "e09c31cd-4801-4eb9-a8f0-ed498f47aeb4",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "fromEmail": "=YOUR_GMAIL",
+        "toEmail": "YOUR_GMAIL",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        -128
+      ],
+      "id": "9c0c8daa-97c1-4592-8109-f4dd8d3da75e",
+      "name": "Send an Email",
+      "webhookId": "ee0513e4-95c4-458e-9b5e-ca41c61bbdb0",
+      "credentials": {
+        "smtp": {
+          "id": "yqrpq0EQRDenAi4V",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c4a56a2f-bf4e-4cce-9784-cdf5085b7f18",
+              "name": "client",
+              "value": "={{ $('Code in JavaScript').item.json.client }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        192,
+        128
+      ],
+      "id": "f9a69d3d-e0a0-4b98-94be-cc2b1b0e2bde",
+      "name": "Client for hot lead check"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "LXmkejCeryZwcZmD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/LXmkejCeryZwcZmD",
+          "cachedResultName": "05 — Hot lead check"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        416,
+        128
+      ],
+      "id": "9c308c16-e239-4e3b-b0a0-5455b3b213b0",
+      "name": "Run hot lead check"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an Email": {
+      "main": [
+        [
+          {
+            "node": "Client for hot lead check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client for hot lead check": {
+      "main": [
+        [
+          {
+            "node": "Run hot lead check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "xFy8NE3DeBdYvCSN",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "body": {
+            "clientId": "test-456",
+            "companyName": "MSC Mediterranean Shipping Company",
+            "email": "info@msc.com",
+            "phone": "",
+            "address": "",
+            "shipperName": "MSC",
+            "originCountry": "Switzerland",
+            "originPort": "Antwerp",
+            "destinationPort": "Ashdod",
+            "dateAdded": "2026-12-11"
+          }
+        }
+      }
+    ]
+  },
+  "versionId": "bf44b710-3df7-4044-aac8-13391a664186",
+  "activeVersionId": "bf44b710-3df7-4044-aac8-13391a664186",
+  "versionCounter": 38,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-08T20:30:32.483Z",
+      "createdAt": "2026-12-08T20:30:32.483Z",
+      "role": "workflow:owner",
+      "workflowId": "gvlrHzjoIEjRGrML",
+      "projectId": "uCUfBXci09rnmnvH",
+      "project": {
+        "updatedAt": "2026-12-02T16:09:18.168Z",
+        "createdAt": "2026-12-02T16:06:02.672Z",
+        "id": "uCUfBXci09rnmnvH",
+        "name": "daniel ordan <YOUR_GMAIL>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "c90f82f2-595f-443a-9565-f90b9d28c7ce"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version bf44b710",
+    "description": ""
+  }
+}

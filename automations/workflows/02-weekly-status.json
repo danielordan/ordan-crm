@@ -1,0 +1,157 @@
+{
+  "updatedAt": "2026-12-09T19:32:10.192Z",
+  "createdAt": "2026-12-09T19:16:37.507Z",
+  "id": "IzUgFj0eD1nd9M6P",
+  "name": "02 — Weekly status",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -480,
+        -16
+      ],
+      "id": "0c3543d8-f91f-45f6-af3a-9fbb390cfd62",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:4000/api/v1/automations/weekly-summary",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -112,
+        0
+      ],
+      "id": "ff6a334b-3a80-46d0-a0ee-24efb9e91e05",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mcroz4hqvCvLkco5",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_GMAIL",
+        "toEmail": "YOUR_GMAIL",
+        "subject": "=סיכום סריקות HBL לשבוע {{ DateTime.fromISO($json.from).setZone('Asia/Jerusalem').toFormat('dd/MM') }}–{{ DateTime.fromISO($json.to).setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}",
+        "html": "=<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.8;\">\n<h2 style=\"color:#0b2a4a;\">סיכום סריקות HBL השבועי</h2>\n<p>תקופה: {{ DateTime.fromISO($json.from).setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }} – {{ DateTime.fromISO($json.to).setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}</p>\n<table style=\"border-collapse:collapse;\">\n<tr><td style=\"padding:4px 0;color:#6b7885;\">סה\"כ סריקות:</td><td style=\"padding:4px 12px;font-weight:bold;\">{{ $json.total }}</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">✅ הצליחו:</td><td style=\"padding:4px 12px;\">{{ $json.autoSuccess }}</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">✋ דורשות טיפול ידני:</td><td style=\"padding:4px 12px;\">{{ $json.manualReview }} (מתוכן כפילות אפשרית: {{ $json.possibleDuplicates }})</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">🔁 כפולות:</td><td style=\"padding:4px 12px;\">{{ $json.duplicates }}</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">❌ לא נקראו:</td><td style=\"padding:4px 12px;\">{{ $json.notRead }}</td></tr>\n</table>\n<p style=\"color:#9aa6b2;font-size:12px;\">נשלח אוטומטית ממערכת הלידים של Ordan Cargo</p>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "7d8b9864-f519-4e08-be83-82c70a2ff47a",
+      "name": "Send an Email",
+      "webhookId": "fc4b51ba-68d7-49bb-bdb5-a0a9b8179f51",
+      "credentials": {
+        "smtp": {
+          "id": "yqrpq0EQRDenAi4V",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "xFy8NE3DeBdYvCSN",
+    "timezone": "Asia/Jerusalem",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": [
+        null
+      ],
+      "recurrenceRuleSignatures": [
+        null
+      ]
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "a052d7c1-bbfd-4f49-8d48-cc2d1a14b5bc",
+  "activeVersionId": "a052d7c1-bbfd-4f49-8d48-cc2d1a14b5bc",
+  "versionCounter": 22,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-09T19:16:37.510Z",
+      "createdAt": "2026-12-09T19:16:37.510Z",
+      "role": "workflow:owner",
+      "workflowId": "IzUgFj0eD1nd9M6P",
+      "projectId": "uCUfBXci09rnmnvH",
+      "project": {
+        "updatedAt": "2026-12-02T16:09:18.168Z",
+        "createdAt": "2026-12-02T16:06:02.672Z",
+        "id": "uCUfBXci09rnmnvH",
+        "name": "daniel ordan <YOUR_GMAIL>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "c90f82f2-595f-443a-9565-f90b9d28c7ce"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version a052d7c1",
+    "description": ""
+  }
+}

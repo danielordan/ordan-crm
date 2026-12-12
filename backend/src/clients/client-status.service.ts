@@ -15,12 +15,17 @@ const REQUIRED: [keyof ClientFields, string][] = [
 @Injectable()
 export class ClientStatusService {
   compute(fields: ClientFields): ClientStatus {
-    const missing = REQUIRED.filter(([field]) => !fields[field]?.trim()).map(([, label]) => label);
+    const missing = this.missingFields(fields);
     return missing.length
       ? {
           processingStatus: 'Failed',
           errorDetails: `Missing required fields: ${missing.join(', ')}.`,
         }
       : { processingStatus: 'Success', errorDetails: null };
+  }
+
+  // Display names of the required fields that are empty
+  missingFields(fields: ClientFields): string[] {
+    return REQUIRED.filter(([field]) => !fields[field]?.trim()).map(([, label]) => label);
   }
 }

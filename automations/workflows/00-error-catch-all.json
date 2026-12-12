@@ -1,0 +1,101 @@
+{
+  "updatedAt": "2026-12-08T20:14:42.642Z",
+  "createdAt": "2026-12-08T20:12:45.679Z",
+  "id": "xFy8NE3DeBdYvCSN",
+  "name": "Error Catch-All",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        -128
+      ],
+      "id": "52d55c74-9bce-4518-9ef3-a86fd8f5473f",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_GMAIL",
+        "toEmail": "YOUR_GMAIL",
+        "subject": "=⚠️ אוטומציה נכשלה: {{ $json.workflow.name }}",
+        "html": "=<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.8;\">\n<h2 style=\"color:#b42318;\">⚠️ אוטומציה נכשלה</h2>\n<table style=\"border-collapse:collapse;\">\n<tr><td style=\"padding:4px 0;color:#6b7885;\">אוטומציה:</td><td style=\"padding:4px 12px;\">{{ $json.workflow.name }}</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">שלב שנכשל:</td><td style=\"padding:4px 12px;\">{{ $json.execution.lastNodeExecuted || 'לא ידוע' }}</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">זמן:</td><td style=\"padding:4px 12px;\">{{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy HH:mm') }}</td></tr>\n<tr><td style=\"padding:4px 0;color:#6b7885;\">שגיאה:</td><td style=\"padding:4px 12px;\" dir=\"ltr\">{{ String($json.execution.error?.message || 'לא ידוע').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}</td></tr>\n</table>\n<p>{{ $json.execution.url ? '<a href=\"' + $json.execution.url + '\">פתיחת ההרצה ב-n8n</a>' : '' }}</p>\n<p style=\"color:#9aa6b2;font-size:12px;\">נשלח אוטומטית ממערכת הלידים של Ordan Cargo</p>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        -160,
+        -128
+      ],
+      "id": "bc0127d3-4806-425b-b458-46aab15b82e9",
+      "name": "Send an Email",
+      "webhookId": "875b4354-babc-4725-8ccc-027b94632539",
+      "credentials": {
+        "smtp": {
+          "id": "yqrpq0EQRDenAi4V",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "58c59a0d-bbce-41fa-a969-8c5bcbcb3a62",
+  "activeVersionId": "58c59a0d-bbce-41fa-a969-8c5bcbcb3a62",
+  "versionCounter": 10,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-08T20:12:45.684Z",
+      "createdAt": "2026-12-08T20:12:45.684Z",
+      "role": "workflow:owner",
+      "workflowId": "xFy8NE3DeBdYvCSN",
+      "projectId": "uCUfBXci09rnmnvH",
+      "project": {
+        "updatedAt": "2026-12-02T16:09:18.168Z",
+        "createdAt": "2026-12-02T16:06:02.672Z",
+        "id": "uCUfBXci09rnmnvH",
+        "name": "daniel ordan <YOUR_GMAIL>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "c90f82f2-595f-443a-9565-f90b9d28c7ce"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 58c59a0d",
+    "description": ""
+  }
+}
