@@ -85,7 +85,7 @@
 - משאיר רק קישורים שמתחילים ב-http/https, עד 3.
 - בונה `subject` ו-`html` למייל. כל הערכים עוברים escape, כי שם החברה מגיע מ-PDF והנימוק מגיע מה-AI.
 - מחפש צומת בשם המדויק `Prepare lead`. שינוי השם ישבור אותו.
-- `APP_URL` בתחילת הקוד: `http://localhost:3000` בפיתוח. **צריך להחליף לכתובת האתר שבאוויר במעבר ל-Production.**
+- `APP_URL` בתחילת הקוד: `https://ordan-future-clients.vercel.app` (האתר שבאוויר, מ-13.12.2026). לבדיקה מקומית: `http://localhost:3000`.
 
 ### 5. Is hot lead? (If)
 
@@ -153,6 +153,8 @@
 | בצומת Client for hot lead check הסוג היה `String`    | ברירת המחדל של Edit Fields                                                                                   | משנים ל-`Object`                                                       |
 | לקוח נשמר בשם FULLSEA SUPPLY CHAIN במקום WIGBOX LTD. | לא תקלה ב-n8n. באפליקציה, שם חברת השילוח מודפס בגובה התווית Consignee, וה-AI של האפליקציה לקח אותו כשם הלקוח | תוקן בהוראות ל-AI באפליקציה (גרסה v7, ADR-50 ב-`spec/ARCHITECTURE.md`) |
 
-## מה נשאר לפני Production
+## מעבר ל-Production (13.12.2026)
 
-- להחליף את `APP_URL` בצומת Check answer לכתובת האתר שבאוויר, ואז Save + Publish.
+- `APP_URL` בצומת Check answer הוחלף לכתובת האתר שבאוויר. Save + Publish.
+- העלאת HBL של לקוח חדש באתר שבאוויר: הלקוח נשמר ב-Success, והגיעו גם מייל היכרות (01) וגם מייל "נוסף ליד חם" (05). ✅
+- כש-ngrok סגור: העלאה באתר שבאוויר הצליחה כרגיל, ולא נשלחו מיילים (כצפוי). ✅

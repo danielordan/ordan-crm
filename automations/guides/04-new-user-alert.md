@@ -97,6 +97,8 @@ Webhook → If (יש userId?) ─true→ Send Email
 | בלבול בין שני הסודות                   | —                         | `Automations key` = המפתח המשותף מ-`backend/.env`; סיסמת Google משמשת רק ב-SMTP |
 | הודעות אדומות "undefined" בזמן הבנייה  | עוד לא הגיעה הודעה אמיתית | תקין                                                                            |
 
-## מה נשאר לפני Production
+## מעבר ל-Production (13.12.2026)
 
-- כשהאתר שבאוויר יתחבר ל-n8n, לבדוק שהמיקום מופיע.
+- ב-Vercel (פרויקט ה-Backend, Production בלבד): `N8N_WEBHOOK_BASE_URL` = הכתובת הקבועה של ngrok, ו-`N8N_SHARED_SECRET`, ואז Redeploy.
+- הרשמה של `test-live-1` באתר שבאוויר: המייל הגיע מיד, **עם מיקום**. ✅
+- כש-ngrok סגור: הרשמה של `test-live-2` הצליחה כרגיל, ולא נשלח מייל (כצפוי). ✅

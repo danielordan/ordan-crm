@@ -3,8 +3,8 @@
 // Input: the response of GET /api/v1/automations/failed-clients ({ items: [...] }).
 
 // The app's address, used for the "edit client" links.
-// Local testing: http://localhost:3000 — change to the live site's address when going to production.
-const APP_URL = 'http://localhost:3000';
+// Live site address (production, since 12.12.2026). For local testing use http://localhost:3000.
+const APP_URL = 'https://ordan-future-clients.vercel.app';
 
 // Client details come from a PDF (untrusted input), so escape them before they go into HTML
 function escapeHtml(value) {

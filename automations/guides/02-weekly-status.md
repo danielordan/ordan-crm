@@ -43,9 +43,9 @@ Send Email (סיכום)
 - **Method:** `GET`
 - **URL:**
   ```
-  http://host.docker.internal:4000/api/v1/automations/weekly-summary
+  https://ordan-crm.vercel.app/api/v1/automations/weekly-summary
   ```
-  `host.docker.internal` מאפשר ל-n8n שרץ ב-Docker להגיע לאפליקציה שרצה במחשב.
+  זו כתובת ה-Backend שבאוויר (מ-13.12.2026). לבדיקה מול האפליקציה המקומית: `http://host.docker.internal:4000/api/v1/automations/weekly-summary` (`host.docker.internal` מאפשר ל-n8n שרץ ב-Docker להגיע לאפליקציה שרצה במחשב).
 - **Authentication:** `Generic Credential Type` → **Generic Auth Type:** `Header Auth` → `Automations key` (אותו חיבור כמו ב-Webhook של 04).
 
 ### 3. Send Email
@@ -90,6 +90,9 @@ Send Email (סיכום)
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | "השעה ב-from וב-to זהה" | תקין: רק השעה זהה, והתאריכים בהפרש 7 ימים. השעה מוצגת ב-UTC (האות Z), ולכן היא שעתיים מאחורי שעון ישראל. במייל מוצגים תאריכים בשעון ישראל |
 
-## מה נשאר לפני Production
+## מעבר ל-Production (13.12.2026)
 
-- להחליף את ה-URL ב-HTTP Request מ-`http://host.docker.internal:4000` לכתובת ה-Backend שבאוויר, ואז Save + Publish.
+- ה-URL ב-HTTP Request הוחלף לכתובת ה-Backend שבאוויר, ואז Save + Publish.
+- Execute step: המספרים הגיעו מהאתר שבאוויר. Execute workflow: המייל הגיע עם אותם מספרים. ✅
+- תקלה: `Invalid URL ... must start with "http" or "https"` — הכתובת הודבקה בלי `https://`. פתרון: להדביק את הכתובת המלאה.
+- כתובת ה-Backend נמצאת ב-Vercel, בפרויקט ה-Backend → Overview → Domains. **לא** במסך Settings → Domains, שמציע לקנות דומיין.

@@ -36,8 +36,9 @@ Send Email
 - **Method:** `GET`
 - **URL:**
   ```
-  http://host.docker.internal:4000/api/v1/automations/failed-clients
+  https://ordan-crm.vercel.app/api/v1/automations/failed-clients
   ```
+  לבדיקה מקומית: `http://host.docker.internal:4000/api/v1/automations/failed-clients`.
 - **Authentication:** `Generic Credential Type` → `Header Auth` → `Automations key`.
 
 ### 3. Code
@@ -45,7 +46,7 @@ Send Email
 - **Mode:** Run Once for All Items, **Language:** JavaScript.
 - הקוד: [`automations/n8n-snippets/03-build-reminder.js`](../n8n-snippets/03-build-reminder.js).
 - מה הוא עושה:
-  1. `APP_URL` בראש הקוד (`http://localhost:3000`) משמש לבניית קישורי העריכה.
+  1. `APP_URL` בראש הקוד (`https://ordan-future-clients.vercel.app`; לבדיקה מקומית `http://localhost:3000`) משמש לבניית קישורי העריכה.
   2. בודק שהגיעה רשימת `items`. אם לא, נכשל (ו-00 שולח מייל שגיאה).
   3. לכל לקוח: שם החברה (או `NOT Available`), מה חסר (או הסיבה, למשל כפילות אפשרית), תאריך בפורמט ישראלי, וקישור "עריכת לקוח" (`/clients/<id>?edit=true`).
   4. עושה escape לכל הפרטים, כי הם מגיעים מ-PDF.
@@ -77,7 +78,7 @@ Send Email
 
 שניהם רצים באותו זמן, ואפשר היה לאחד אותם למייל שבועי אחד. ההפרדה נשמרה כי כך תקלה באחד לא עוצרת את השני, ומייל השגיאה אומר בדיוק מה נכשל.
 
-## מה נשאר לפני Production
+## מעבר ל-Production (13.12.2026)
 
-- להחליף את ה-URL ב-HTTP Request לכתובת ה-Backend שבאוויר.
-- להחליף את `APP_URL` בקוד לכתובת האתר שבאוויר, ואז Save + Publish.
+- ה-URL ב-HTTP Request הוחלף לכתובת ה-Backend שבאוויר, ו-`APP_URL` בקוד לכתובת האתר שבאוויר. Save + Publish.
+- Execute workflow: המייל הגיע, והקישור "עריכת לקוח" נפתח באתר שבאוויר. ✅

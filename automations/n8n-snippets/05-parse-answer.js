@@ -5,8 +5,8 @@
 // 2. Prepares the email for a hot lead (subject + HTML), with every value escaped.
 
 // The app's address, used for the link to the client.
-// Local testing: http://localhost:3000 — change to the live site's address when going to production.
-const APP_URL = 'http://localhost:3000';
+// Live site address (production, since 12.12.2026). For local testing use http://localhost:3000.
+const APP_URL = 'https://ordan-future-clients.vercel.app';
 
 // Client details come from a PDF and the reason comes from the AI (both untrusted),
 // so escape them before they go into HTML

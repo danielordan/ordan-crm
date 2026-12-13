@@ -45,6 +45,8 @@
 
 > **התקדמות (12.12.2026):** ngrok הותקן וחובר לחשבון. `https://backlight-badness-banish.ngrok-free.dev` פותח את n8n מהאינטרנט (אחרי דף האזהרה של ngrok החינמי ומסך הכניסה של n8n). `WEBHOOK_URL` של n8n לא שונה: האפליקציה לא צריכה אותו, ושינוי שלו מחייב ליצור את ה-Container מחדש, מה שהיה מוחק את ה-Workflows (אין Volume). 05 נבנה ונבדק ב-11.12 (מדריך: `automations/guides/05-hot-lead-check.md`). 6 ה-Workflows יוצאו ב-12.12 (`n8n export:workflow`) אל `automations/workflows/` — גיבוי, ובלי מפתחות (רק שמות Credentials). נשאר: מעבר לאתר שבאוויר (`APP_URL` ב-01, 03 ו-05, `BACKEND_URL` ב-02 ו-03, משתני Vercel), Test קובצי ה-JSON, README ועדכון מסמכים.
 
+> **התקדמות (13.12.2026):** Migration `007` אומת על Production. משתני n8n נוספו ב-Vercel (Backend, Production) ובוצע Redeploy. ב-n8n: כתובת ה-Backend שבאוויר (`https://ordan-crm.vercel.app`) ב-02 ו-03, ו-`APP_URL` של האתר שבאוויר ב-03 ו-05 (ב-01 אין כתובת מקומית). המשתמש בדק באתר שבאוויר: 02 ו-03 (הרצה ידנית, מייל וקישור), העלאה ← 01 + 05 (מייל היכרות ומייל ליד חם), הרשמה ← 04 (עם מיקום), ו-ngrok סגור ← העלאה והרשמה עובדות בלי מיילים. גיבויי ה-Workflows יוצאו מחדש.
+
 ## 3. התשתית — תיקייה חדשה `automations/`
 
 ```text

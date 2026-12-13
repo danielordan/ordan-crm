@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T19:48:06.018Z",
+  "updatedAt": "2026-12-13T18:15:13.527Z",
   "createdAt": "2026-12-09T19:42:53.576Z",
   "id": "FpYM1ZVftAGHyJdo",
   "name": "03 — Weekly fix reminder",
@@ -28,7 +28,7 @@
     },
     {
       "parameters": {
-        "url": "http://host.docker.internal:4000/api/v1/automations/failed-clients",
+        "url": "https://ordan-crm.vercel.app/api/v1/automations/failed-clients",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {}
@@ -50,7 +50,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// n8n Code node for workflow \"03 — Weekly fix reminder\".\n// Paste this whole file into the Code node (mode: Run Once for All Items, language: JavaScript).\n// Input: the response of GET /api/v1/automations/failed-clients ({ items: [...] }).\n\n// The app's address, used for the \"edit client\" links.\n// Local testing: http://localhost:3000 — change to the live site's address when going to production.\nconst APP_URL = 'http://localhost:3000';\n\n// Client details come from a PDF (untrusted input), so escape them before they go into HTML\nfunction escapeHtml(value) {\n  return String(value ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n}\n\nconst clients = $input.first().json.items;\nif (!Array.isArray(clients)) {\n  throw new Error('התשובה מהאפליקציה לא תקינה: חסרה רשימת הלקוחות');\n}\n\nconst rows = clients\n  .map((client) => {\n    const name = client.companyName ? escapeHtml(client.companyName) : 'NOT Available';\n    const reason = client.missingFields?.length\n      ? 'חסר: ' + client.missingFields.map(escapeHtml).join(', ')\n      : escapeHtml(client.errorDetails || 'לא ידוע');\n    const date = DateTime.fromISO(client.dateAdded)\n      .setZone('Asia/Jerusalem')\n      .toFormat('dd/MM/yyyy');\n    const link = APP_URL + '/clients/' + encodeURIComponent(client.id) + '?edit=true';\n    return (\n      '<tr>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;font-weight:bold;\" dir=\"auto\">' +\n      name +\n      '</td>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;color:#5a6773;\" dir=\"auto\">' +\n      reason +\n      '</td>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;color:#5a6773;\">' +\n      date +\n      '</td>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;\"><a href=\"' +\n      link +\n      '\" style=\"color:#123d68;\">עריכת לקוח</a></td>' +\n      '</tr>'\n    );\n  })\n  .join('');\n\nconst body = clients.length\n  ? '<table style=\"border-collapse:collapse;width:100%;\">' +\n    '<tr style=\"background:#f6f9fc;text-align:right;\">' +\n    '<th style=\"padding:8px;\">חברה</th><th style=\"padding:8px;\">מה חסר</th>' +\n    '<th style=\"padding:8px;\">נוסף ב-</th><th style=\"padding:8px;\"></th></tr>' +\n    rows +\n    '</table>'\n  : '<p>כל הלקוחות מלאים. אין מה לתקן השבוע. ✅</p>';\n\nconst html =\n  '<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.7;\">' +\n  '<h2 style=\"color:#0b2a4a;\">לקוחות שממתינים להשלמה</h2>' +\n  body +\n  '<p style=\"color:#9aa6b2;font-size:12px;\">נשלח אוטומטית ממערכת הלידים של Ordan Cargo</p>' +\n  '</div>';\n\nconst subject = clients.length\n  ? clients.length + ' לקוחות ממתינים להשלמה'\n  : 'אין לקוחות שממתינים להשלמה';\n\nreturn [{ json: { subject, html, count: clients.length } }];\n"
+        "jsCode": "// n8n Code node for workflow \"03 — Weekly fix reminder\".\n// Paste this whole file into the Code node (mode: Run Once for All Items, language: JavaScript).\n// Input: the response of GET /api/v1/automations/failed-clients ({ items: [...] }).\n\n// The app's address, used for the \"edit client\" links.\n// Local testing: http://localhost:3000 — change to the live site's address when going to production.\nconst APP_URL = 'https://ordan-future-clients.vercel.app';\n\n// Client details come from a PDF (untrusted input), so escape them before they go into HTML\nfunction escapeHtml(value) {\n  return String(value ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n}\n\nconst clients = $input.first().json.items;\nif (!Array.isArray(clients)) {\n  throw new Error('התשובה מהאפליקציה לא תקינה: חסרה רשימת הלקוחות');\n}\n\nconst rows = clients\n  .map((client) => {\n    const name = client.companyName ? escapeHtml(client.companyName) : 'NOT Available';\n    const reason = client.missingFields?.length\n      ? 'חסר: ' + client.missingFields.map(escapeHtml).join(', ')\n      : escapeHtml(client.errorDetails || 'לא ידוע');\n    const date = DateTime.fromISO(client.dateAdded)\n      .setZone('Asia/Jerusalem')\n      .toFormat('dd/MM/yyyy');\n    const link = APP_URL + '/clients/' + encodeURIComponent(client.id) + '?edit=true';\n    return (\n      '<tr>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;font-weight:bold;\" dir=\"auto\">' +\n      name +\n      '</td>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;color:#5a6773;\" dir=\"auto\">' +\n      reason +\n      '</td>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;color:#5a6773;\">' +\n      date +\n      '</td>' +\n      '<td style=\"padding:8px;border-bottom:1px solid #e1e8ef;\"><a href=\"' +\n      link +\n      '\" style=\"color:#123d68;\">עריכת לקוח</a></td>' +\n      '</tr>'\n    );\n  })\n  .join('');\n\nconst body = clients.length\n  ? '<table style=\"border-collapse:collapse;width:100%;\">' +\n    '<tr style=\"background:#f6f9fc;text-align:right;\">' +\n    '<th style=\"padding:8px;\">חברה</th><th style=\"padding:8px;\">מה חסר</th>' +\n    '<th style=\"padding:8px;\">נוסף ב-</th><th style=\"padding:8px;\"></th></tr>' +\n    rows +\n    '</table>'\n  : '<p>כל הלקוחות מלאים. אין מה לתקן השבוע. ✅</p>';\n\nconst html =\n  '<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.7;\">' +\n  '<h2 style=\"color:#0b2a4a;\">לקוחות שממתינים להשלמה</h2>' +\n  body +\n  '<p style=\"color:#9aa6b2;font-size:12px;\">נשלח אוטומטית ממערכת הלידים של Ordan Cargo</p>' +\n  '</div>';\n\nconst subject = clients.length\n  ? clients.length + ' לקוחות ממתינים להשלמה'\n  : 'אין לקוחות שממתינים להשלמה';\n\nreturn [{ json: { subject, html, count: clients.length } }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -147,9 +147,9 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "e105c22f-6592-49a7-b72a-2b43e8965803",
+  "versionId": "97af00e8-8f9a-4fbf-8e1a-2cccf05537e1",
   "activeVersionId": "e105c22f-6592-49a7-b72a-2b43e8965803",
-  "versionCounter": 17,
+  "versionCounter": 19,
   "triggerCount": 1,
   "sourceWorkflowId": null,
   "tags": [],
@@ -174,7 +174,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version e105c22f",
-    "description": ""
+    "name": null,
+    "description": null
   }
 }

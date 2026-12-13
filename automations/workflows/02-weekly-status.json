@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T19:32:10.192Z",
+  "updatedAt": "2026-12-13T18:11:47.062Z",
   "createdAt": "2026-12-09T19:16:37.507Z",
   "id": "IzUgFj0eD1nd9M6P",
   "name": "02 — Weekly status",
@@ -29,7 +29,7 @@
     },
     {
       "parameters": {
-        "url": "http://host.docker.internal:4000/api/v1/automations/weekly-summary",
+        "url": "https://ordan-crm.vercel.app/api/v1/automations/weekly-summary",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {}
@@ -124,9 +124,9 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "a052d7c1-bbfd-4f49-8d48-cc2d1a14b5bc",
+  "versionId": "6e0423db-fe0e-4f4b-bf9d-3eb85b0acd15",
   "activeVersionId": "a052d7c1-bbfd-4f49-8d48-cc2d1a14b5bc",
-  "versionCounter": 22,
+  "versionCounter": 24,
   "triggerCount": 1,
   "sourceWorkflowId": null,
   "tags": [],
@@ -151,7 +151,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version a052d7c1",
-    "description": ""
+    "name": null,
+    "description": null
   }
 }
