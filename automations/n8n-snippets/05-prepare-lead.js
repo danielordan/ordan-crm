@@ -2,6 +2,8 @@
 // Paste this whole file into the Code node (mode: Run Once for All Items, language: JavaScript).
 // Builds the facts the AI Agent gets. Privacy: the full email address and the phone
 // are NOT sent to the AI — only the email domain, and only for business domains.
+// Only the importer (our client) is checked: the shipper (exporter) is NOT sent,
+// so the AI cannot mark a lead as hot because of the exporter.
 
 const FREE_MAIL_DOMAINS = [
   'gmail.com',
@@ -40,11 +42,11 @@ return $input.all().map((item) => {
   const businessDomain = domain && !FREE_MAIL_DOMAINS.includes(domain) ? domain : null;
 
   const facts = {
+    role: 'importer',
     companyName: client.companyName,
     originCountry: client.originCountry || null,
     originPort: client.originPort || null,
     destinationPort: client.destinationPort || null,
-    shipperName: client.shipperName || null,
     emailDomain: businessDomain,
   };
 
